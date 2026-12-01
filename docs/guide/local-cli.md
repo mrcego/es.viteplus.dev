@@ -45,26 +45,26 @@ Si estás migrando manualmente un proyecto a Vite+, instala estas dependencias d
 vp install -D vite-plus
 ```
 
-Agrega sobrescrituras (overrides) a tu gestor de paquetes para que otros paquetes resuelvan las versiones de Vite+. Crea un alias de `vite` a `@voidzero-dev/vite-plus-core`, estableciendo `<vite-plus-version>` a la versión de `vite-plus` instalada. Fija `vitest` a `<vitest-version>`, usando la versión integrada mostrada por `vp toolchain vitest` para que todo el proyecto comparta una única copia de Vitest con `vp test`. Sin fijar `vitest`, una dependencia o paquete del espacio de trabajo puede obtener un Vitest diferente al ejecutor integrado, dividiendo los elementos internos de Vitest (mocks, `expect`, estado del ejecutor):
+Agrega sobrescrituras (overrides) a tu gestor de paquetes para que otros paquetes resuelvan las versiones de Vite+. Crea un alias de `vite` a `@voidzero-dev/vite-plus-core`, estableciendo `<core-version>` a la versión del core que utiliza el `vite-plus` instalado, mostrada por `vp toolchain vite-plus-core`. Fija `vitest` a `<vitest-version>`, usando la versión integrada mostrada por `vp toolchain vitest` para que todo el proyecto comparta una única copia de Vitest con `vp test`. Sin fijar `vitest`, una dependencia o paquete del espacio de trabajo puede obtener un Vitest diferente al ejecutor integrado, dividiendo los elementos internos de Vitest (mocks, `expect`, estado del ejecutor):
 
 ::: code-group
 
 ```yaml [pnpm-workspace.yaml]
 overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@<vite-plus-version> # Coincide con la versión de vite-plus instalada
+  vite@*: npm:@voidzero-dev/vite-plus-core@<core-version> # Coincide con la versión de vp toolchain vite-plus-core
   vitest@*: <vitest-version> # Coincide con la versión de vp toolchain vitest
 ```
 
 ```json [npm / Bun package.json]
 "overrides": {
-  "vite": "npm:@voidzero-dev/vite-plus-core@<vite-plus-version>",
+  "vite": "npm:@voidzero-dev/vite-plus-core@<core-version>",
   "vitest": "<vitest-version>"
 }
 ```
 
 ```json [Yarn package.json]
 "resolutions": {
-  "vite": "npm:@voidzero-dev/vite-plus-core@<vite-plus-version>",
+  "vite": "npm:@voidzero-dev/vite-plus-core@<core-version>",
   "vitest": "<vitest-version>"
 }
 ```
@@ -79,11 +79,11 @@ Por ejemplo, actualiza una dependencia de desarrollo `vite` existente de la sigu
 ```json [package.json]
 {
   "devDependencies": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@<vite-plus-version>",
+    "vite": "npm:@voidzero-dev/vite-plus-core@<core-version>",
     "vite-plus": "<vite-plus-version>"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@<vite-plus-version>",
+    "vite": "npm:@voidzero-dev/vite-plus-core@<core-version>",
     "vitest": "<vitest-version>"
   }
 }
@@ -97,9 +97,10 @@ Si también declaras `vitest` de forma directa, establece su entrada de dependen
 Las dependencias y los plugins pueden importar `vite` o `vitest` directamente, incluso cuando tu propio código importa desde `vite-plus`. Estas sobrescrituras alinean sus dependencias con el conjunto de herramientas que utiliza Vite+:
 
 - El alias de `vite` dirige esas importaciones al paquete principal (core) de Vite+. Instancias separadas de Vite pueden romper comprobaciones de identidad en tiempo de ejecución: la [issue #1391](https://github.com/voidzero-dev/vite-plus/issues/1391) reportó que TanStack Start devolvía errores 404 porque una comprobación `instanceof` cruzaba dos copias. El [PR #2617](https://github.com/voidzero-dev/vite-plus/pull/2617) aborda el lado de la CLI compartiendo Vite a través del mismo alias.
+- La versión del core codifica la versión de Vite empaquetada. Su versión mayor y menor coinciden con la mayor y menor de Vite, y su parche es el parche de Vite multiplicado por 1000 más un contador de lanzamientos. Por ejemplo, el core `8.3.5000` empaqueta Vite `8.3.5`. Los gestores de paquetes comparan esta versión con los rangos de pares (`peerDependencies`) de `vite` de los plugins, por lo que un plugin compatible con el Vite empaquetado pasa la comprobación. Con pnpm y Yarn, un plugin incompatible sigue generando una advertencia de pares. npm aplica `overrides.vite` también a las dependencias de pares, por lo que npm no reporta un par de `vite` incompatible, y Bun no reporta problemas de pares. La [issue #2806](https://github.com/voidzero-dev/vite-plus/issues/2806) describe las versiones anteriores `1.x`, que fallaban todas las comprobaciones.
 - Fijar exactamente `vitest` mantiene las dependencias y `vp test` en la misma versión de Vitest, evitando mocks separados, instancias de `expect` y estados de ejecutor divididos. El [PR #2365](https://github.com/voidzero-dev/vite-plus/pull/2365) documenta este requisito para la instalación manual.
 
-Mantén el alias del core alineado con tu versión instalada de `vite-plus` y actualiza la versión fijada de Vitest para que coincida con su versión empaquetada al actualizar. La [issue #2356](https://github.com/voidzero-dev/vite-plus/issues/2356) describe cómo los bots de dependencias pueden actualizar estos paquetes de forma independiente y dejar versiones incompatibles instaladas juntas.
+Mantén el alias del core alineado con la versión del core de tu `vite-plus` instalado y actualiza la versión fijada de Vitest para que coincida con su versión empaquetada al actualizar. La [issue #2356](https://github.com/voidzero-dev/vite-plus/issues/2356) describe cómo los bots de dependencias pueden actualizar estos paquetes de forma independiente y dejar versiones incompatibles instaladas juntas.
 
 :::
 
