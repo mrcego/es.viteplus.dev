@@ -336,7 +336,17 @@ Estas variables afectan al comando `vp` y a los shims gestionados durante el uso
 
 #### Variables internas
 
-Vite+ establece variables adicionales `VP_*` durante el despacho de shims y la integración con el shell. No las definas manualmente.
+Vite+ establece variables adicionales `VP_*` durante el despacho de shims y la integración con el shell (guardas de recursión, registros de versión activa, banderas de envoltorio); no las definas manualmente.
+
+### Variables de Proceso Hijo
+
+Estas variables son establecidas por Vite+ para las herramientas que inicia.
+
+#### `VP_USER_AGENT`
+
+`vp`, `vpr` y `vpx` establecen `VP_USER_AGENT=vp/<version>` para sus procesos hijos. Esto funciona tanto con la CLI global como con el paquete local `vite-plus` del proyecto. Cada invocación reporta su propia versión; cuando la CLI global delega a una CLI local, la versión local toma precedencia.
+
+Usa esta variable para detectar Vite+ incluso cuando un gestor de paquetes subyacente reemplaza `npm_config_user_agent`. Lee el primer token de producto separado por espacios (`vp/<version>`) para que los consumidores puedan tolerar campos adicionales en futuras versiones. El valor identifica la CLI, no el comando ni sus argumentos. Los shims de herramientas ordinarias, como `node`, `npm` y `npx`, preservan un valor heredado sin crear uno nuevo.
 
 ### Configuración de TLS/CA
 

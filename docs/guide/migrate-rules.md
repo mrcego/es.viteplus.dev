@@ -356,6 +356,18 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 - pnpm acepta el catálogo predeterminado lógico como `catalog` de nivel superior o `catalogs.default`, pero no ambos. La migración conserva la forma existente y nunca crea la otra forma a su lado.
 - Cuando un catálogo nombrado existente ya posee `vite-plus`, `vite` o `vitest`, la migración reutiliza ese catálogo de herramientas gestionado para las dependencias y sobrescrituras recién agregadas. Crea un catálogo predeterminado de nivel superior solo cuando no se puede reutilizar ningún catálogo gestionado o predeterminado.
 
+**Reglas de pares.** La versión del core codifica la versión de Vite empaquetada: el core `8.3.5000` empaqueta Vite `8.3.5` (consulta el [RFC](https://github.com/voidzero-dev/vite-plus/blob/main/rfcs/core-version-alignment.md)). pnpm comprueba los rangos de pares (`peerDependencies`) de `vite` contra el alias de `vite`, de modo que un plugin compatible con el Vite empaquetado pasa, y un plugin incompatible falla.
+
+- La migración no agrega `vite` a `peerDependencyRules.allowAny` ni a `peerDependencyRules.allowedVersions`.
+- La migración elimina `vite` de `allowAny` y elimina `allowedVersions.vite` cuando su valor es `'*'`, incluso cuando tú escribiste la entrada. Esas entradas aceptaban el alias del core `1.x`. Otro rango de `allowedVersions.vite`, como `'7 || 8'`, se conserva. La migración elimina un campo, o `peerDependencyRules`, cuando no queda ninguna entrada. Las demás entradas se conservan. El resumen de la migración indica la regla eliminada.
+- Para una compilación de vista previa (`0.0.0-commit.<sha>`) o un core preliminar de Vite+ (como `8.4.0-vp.0`), la migración sigue escribiendo la regla `vite`. Los gestores de paquetes no aceptan estas versiones para rangos como `^8.0.0`.
+- En pnpm anterior a 10.2.0, la migración también sigue escribiendo la regla `vite`. Estas versiones aplican la sobrescritura del alias `vite@*` a los rangos de pares, por lo que cada par de `vite` falla contra el core sin la regla.
+- Después de la migración, un plugin cuyo rango de pares de `vite` excluye el Vite empaquetado (por ejemplo `^7.0.0`) produce una advertencia de pares. Con `strictPeerDependencies`, la instalación falla. Actualiza el plugin, o amplía el rango de pares solo para ese plugin:
+  - pnpm 12.17.0 y posterior: agrega la sobrescritura `'vite-plugin-foo>vite:peer': '*'`. pnpm declaró obsoleto `peerDependencyRules` en esta versión.
+  - Versiones anteriores de pnpm: agrega la regla `allowedVersions: { 'vite-plugin-foo>vite': '*' }`.
+
+  La migración solo elimina la clave `vite` simple, por lo que ambas formas se conservan.
+
 **Otras reglas.**
 
 - Cada paquete que declara `vite-plus` también obtiene una dependencia de desarrollo directa de `vite` (ver [Vite y Sobrescrituras](#vite-y-sobrescrituras)).
@@ -375,7 +387,9 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 
 ### Bun
 
-- Los catálogos de Bun solo se resuelven dentro de un workspace (un `package.json` raíz con un campo `workspaces` no vacío). En un workspace de bun, se conservan las ubicaciones de catálogo de nivel superior o de workspace existentes y las referencias de catálogos nombrados. Un proyecto bun independiente (de un solo paquete) conserva las especificaciones concretas y no obtiene ningún campo de catálogo, porque `bun install` no puede resolver `catalog:` fuera de un workspace.
+- Los catálogos de Bun solo se resuelven dentro de un workspace, es decir, un `package.json` raíz con un campo `workspaces`. Un campo `workspaces` vacío también cuenta. En un workspace de Bun, se conservan las ubicaciones de catálogo de nivel superior o de workspace existentes y las referencias de catálogos nombrados. Un proyecto Bun independiente sin `workspaces` conserva las especificaciones concretas y no obtiene ningún campo de catálogo, porque `bun install` no puede resolver `catalog:` fuera de un workspace.
+- Bun anterior a 1.2.21 lee únicamente los catálogos bajo `workspaces`. En esas versiones, la migración usa catálogos solo cuando el proyecto ya tiene uno bajo `workspaces`, y conserva las especificaciones concretas en caso contrario.
+- Cuando un catálogo nombrado existente ya posee `vite-plus`, `vite` o `vitest`, la migración agrega las entradas de toolchain faltantes a ese catálogo en lugar de crear un catálogo predeterminado a su lado.
 - El alias core se refleja como una dependencia directa de `vite` para que Bun vea el proveedor de pares antes de aplicar las sobrescrituras.
 
 ## Después de la Migración

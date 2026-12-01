@@ -92,21 +92,21 @@ Actualiza la [CLI global](./upgrade.md#vp-global) a tu versión 1.0 objetivo, lu
 
 ### Sin la CLI Global
 
-Usa un entorno de ejecución de Node.js existente que cumpla con `^22.18.0 || ^24.11.0 || >=26.0.0`. Ejecuta el migrador objetivo a través de tu gestor de paquetes sin agregarlo al proyecto primero. Para la versión `1.5.1`:
+Usa un entorno de ejecución de Node.js existente que cumpla con `^22.18.0 || ^24.11.0 || >=26.0.0`. Ejecuta el migrador objetivo a través de tu gestor de paquetes sin agregarlo al proyecto primero. Para la versión `1.6.0`:
 
 ::: code-group
 
 ```bash [pnpm]
-pnpm dlx --package=vite-plus@1.5.1 vp migrate --no-interactive
+pnpm dlx --package=vite-plus@1.6.0 vp migrate --no-interactive
 ```
 
 ```bash [npm]
-npx --package=vite-plus@1.5.1 vp migrate --no-interactive
+npx --package=vite-plus@1.6.0 vp migrate --no-interactive
 ```
 
 :::
 
-Reemplaza `1.5.1` con tu versión de lanzamiento objetivo. Para una versión preliminar, usa la versión del PR y pasa `--registry=https://registry-bridge.viteplus.dev` a `pnpm` o `npx` antes del comando `vp`. Mantén la versión en `--package` explícita para que ejecutes el migrador objetivo en lugar de la CLI local antigua.
+Reemplaza `1.6.0` con tu versión de lanzamiento objetivo. Para una versión preliminar, usa la versión del PR y pasa `--registry=https://registry-bridge.viteplus.dev` a `pnpm` o `npx` antes del comando `vp`. Mantén la versión en `--package` explícita para que ejecutes el migrador objetivo en lugar de la CLI local antigua.
 
 Después de la migración, finaliza la instalación de dependencias y valida con la CLI local actualizada:
 
@@ -160,18 +160,18 @@ Si estás haciendo la migración manualmente, actualiza todas las importaciones 
 
 ```ts
 // antes
-import { defineConfig } from 'vitest/config';
-import { describe, expect, it, vi } from 'vitest';
-import { playwright } from '@vitest/browser-playwright';
+import { defineConfig } from "vitest/config";
+import { describe, expect, it, vi } from "vitest";
+import { playwright } from "@vitest/browser-playwright";
 
-const { page } = await import('@vitest/browser/context');
+const { page } = await import("@vitest/browser/context");
 
 // después
-import { defineConfig } from 'vite-plus';
-import { describe, expect, it, vi } from 'vite-plus/test';
-import { playwright } from 'vite-plus/test/browser-playwright';
+import { defineConfig } from "vite-plus";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { playwright } from "vite-plus/test/browser-playwright";
 
-const { page } = await import('vite-plus/test/browser/context');
+const { page } = await import("vite-plus/test/browser/context");
 ```
 
 Las declaraciones de aumento de módulos (module augmentations) `declare module 'vitest'` / `declare module '@vitest/browser*'` intencionalmente **no** se reescriben. `vite-plus/test*` es una simple reexportación de `vitest*` de upstream, por lo que los aumentos de tipos deben dirigirse a la identidad del módulo upstream para fusionarse correctamente. Deja esas sentencias `declare module` apuntando a `'vitest'` / `'@vitest/browser*'`.
@@ -192,23 +192,23 @@ Elimina también el comentario generado de cada ajuste aceptado. Ejecuta `vp pac
 Si tu proyecto usa un `tsdown.config.ts`, mueve sus opciones al bloque `pack` en `vite.config.ts`:
 
 ```ts [tsdown.config.ts] {4-6}
-import { defineConfig } from 'tsdown';
+import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ["src/index.ts"],
   dts: true,
-  format: ['esm', 'cjs'],
+  format: ["esm", "cjs"],
 });
 ```
 
 ```ts [vite.config.ts] {4-8}
-import { defineConfig } from 'vite-plus';
+import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   pack: {
-    entry: ['src/index.ts'],
+    entry: ["src/index.ts"],
     dts: true,
-    format: ['esm', 'cjs'],
+    format: ["esm", "cjs"],
   },
 });
 ```
@@ -222,11 +222,11 @@ Vite+ reemplaza lint-staged con su propio bloque `staged` en `vite.config.ts`. S
 Mueve tus reglas de lint-staged al bloque `staged`:
 
 ```ts [vite.config.ts]
-import { defineConfig } from 'vite-plus';
+import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   staged: {
-    '*': 'vp check --fix',
+    "*": "vp check --fix",
   },
 });
 ```

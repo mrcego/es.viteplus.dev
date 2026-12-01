@@ -18,7 +18,18 @@ En un proyecto que ya está en Vite+, migrate realiza solo una actualización de
 
 ## Actualización Manual
 
-Actualiza `vite-plus` y el alias de `vite` a `@voidzero-dev/vite-plus-core` juntos, manteniendo la versión del core alineada con `vite-plus`. Actualiza estas entradas dondequiera que estén declaradas en tu espacio de trabajo, incluidos los overrides o catálogos, luego instala dependencias para refrescar el lockfile. También [actualiza la versión fijada de Vitest](#actualizar-la-version-fijada-de-vitest) para que coincida con la versión empaquetada.
+Actualiza `vite-plus` y el alias de `vite` a `@voidzero-dev/vite-plus-core` juntos. Los dos paquetes tienen versiones diferentes: la versión del core codifica la versión de Vite empaquetada (por ejemplo, `8.3.5000` para Vite `8.3.5`). Consulta el alias que utiliza una versión de `vite-plus` antes de instalarla:
+
+```bash
+npm view vite-plus@<version> dependencies.vite
+# npm:@voidzero-dev/vite-plus-core@<core-version>
+```
+
+Establece el alias de `vite` a ese valor. Actualiza estas entradas dondequiera que estén declaradas en tu espacio de trabajo, incluidos los overrides o catálogos, luego instala dependencias para refrescar el lockfile. También [actualiza la versión fijada de Vitest](#actualizar-la-version-fijada-de-vitest) para que coincida con la versión empaquetada. Después de la instalación, `vp toolchain vite-plus-core` muestra la misma versión del core.
+
+### Bots de Dependencias
+
+Dependabot y Renovate ven `vite-plus` y el alias de `vite` como dos dependencias separadas con versiones diferentes. Un bot puede actualizar una sin la otra. Vite+ entonces se detiene antes de ejecutar un comando de Vite y te pide que ejecutes `vp migrate`. Antes de fusionar la actualización de un bot, comprueba que el alias de `vite` coincida con la salida de `npm view vite-plus@<version> dependencies.vite`. Si no coincide, ejecuta `vp migrate` en la rama del bot. Migrate fija el alias correspondiente, los overrides y la versión de Vitest.
 
 Sin la CLI global, ejecuta los comandos `vp` de esta página a través de tu gestor de paquetes, por ejemplo `pnpm exec vp toolchain vitest`.
 

@@ -347,11 +347,33 @@ Detalles de Tarea:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
+Cuando una tarea falla en la caché (cache miss), el resumen lista cada cambio que provocó dicho fallo. Usa `-vv` (o `--verbose --verbose`) para listar también las entradas sin cambios de cada ejecución en caché, bajo `Unchanged:`, y los archivos que restaura un acierto en caché, bajo `Outputs:`. Si una ejecución acierta en la caché cuando esperabas un fallo, `-vv` muestra si el archivo que editaste es en absoluto una entrada.
+
 Usa `--last-details` para mostrar el resumen de la última ejecución sin volver a ejecutar las tareas:
 
 ```bash
 vp run --last-details
 ```
+
+## Ejecuciones de Prueba y Salida JSON
+
+`--dry-run` muestra lo que haría una ejecución sin ejecutar nada. Imprime cada comando con su estado de caché y luego el resumen. Vite Task comprueba la caché como lo haría una ejecución real, pero no escribe nada:
+
+```bash
+vp run --dry-run -r build
+```
+
+`--json` imprime JSON en lugar de texto, para scripts y agentes:
+
+- `vp run --json`, sin tarea ni otras banderas, imprime cada paquete y tarea en el espacio de trabajo con los `dependsOn` de cada tarea resueltos, y no ejecuta nada. Consulta el [esquema del grafo de tareas](https://github.com/voidzero-dev/vite-task/blob/cb1ea8d214b26a0f3ca2b2ef3b6bc471b18ffacb/crates/vt/schemas/task-graph.json).
+- `vp run --dry-run --json build` imprime el plan para una ejecución: cada tarea que ejecutaría, las tareas que espera cada una, el comando de cada paso y si cada paso acertaría en la caché. Con una tarea, `--json` solo funciona junto con `--dry-run`. Consulta el [esquema del plan de ejecución](https://github.com/voidzero-dev/vite-task/blob/cb1ea8d214b26a0f3ca2b2ef3b6bc471b18ffacb/crates/vt/schemas/run-plan.json).
+
+Añade `-v` o `-vv` para obtener más detalles:
+
+- Por sí solo, `--dry-run` muestra el primer cambio que encuentra detrás de cada fallo de caché. Con `-v`, el resumen lista cada cambio.
+- `-vv` con `--dry-run --json` añade `baseline.fingerprint` y `baseline.outputs` de cada paso: las entradas que registró su ejecución en caché y las salidas que restauraría un acierto.
+
+Coloca estas banderas antes del nombre de la tarea. Cualquier argumento posterior al nombre de la tarea se pasa directamente a la tarea.
 
 ## Concurrencia
 

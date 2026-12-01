@@ -214,10 +214,11 @@ Vite Task detecta automáticamente qué archivos utiliza un comando. Consulta [R
 
 ```ts [vite.config.ts]
 tasks: {
-  build: {
-    command: 'vp build',
+  lint: {
+    command: 'vp lint',
     // Usa `{ auto: true }` para usar la huella digital automática (por defecto).
-    input: [{ auto: true }, '!**/*.tsbuildinfo', '!dist/**'],
+    // Evita que la carpeta `dist` de la tarea de compilación afecte a esta tarea.
+    input: [{ auto: true }, '!dist/**'],
   },
 }
 ```
@@ -286,13 +287,13 @@ tasks: {
 
 Usa `{ auto: true }` para mantener el rastreo automático de escritura mientras agregas globs de salida explícitos.
 
-Esto es útil cuando una tarea escribe archivos que no deben restaurarse desde la caché. Por ejemplo, excluye los archivos `.tsbuildinfo` de TypeScript:
+Esto es útil cuando una tarea escribe archivos que no deben restaurarse desde la caché, como un archivo de registro (log) de depuración:
 
 ```ts [vite.config.ts]
 tasks: {
-  typecheck: {
-    command: 'tsc --build',
-    output: [{ auto: true }, '!*.tsbuildinfo'],
+  build: {
+    command: 'node build.mjs',
+    output: [{ auto: true }, '!build.log'],
   },
 }
 ```

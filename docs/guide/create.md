@@ -74,6 +74,8 @@ Vite+ incluye estas plantillas integradas:
 
 Ejecuta `vp create --list` para ver las plantillas integradas y los atajos comunes que reconoce Vite+.
 
+Después de ejecutar una plantilla de terceros, `vp create` migra el proyecto generado a Vite+. Cuando un proyecto independiente ya depende de `vite-plus`, `vp create` omite esta migración y conserva las elecciones de herramientas de la plantilla.
+
 ## Opciones
 
 - `--directory <dir>` escribe el proyecto generado en un directorio de destino específico. Solo las plantillas integradas y las plantillas `@org` empaquetadas admiten esta opción..

@@ -14,15 +14,23 @@ Recomendamos activar tanto `typeAware` como `typeCheck` para que `vp check` se c
 
 ```bash
 vp check
-vp check --fix             # Formatear y ejecutar autocorrectores.
-vp check --quiet           # Ocultar advertencias de lint; aún reportar y fallar en caso de errores.
-vp check --deny-warnings   # Tratar las advertencias de lint como errores.
-vp check --no-fmt          # Omitir el formato; ejecutar lint (y verificación de tipos si está habilitado).
-vp check --no-lint         # Omitir reglas de lint; mantener la verificación de tipos cuando esté habilitada.
+vp check --fix              # Formatear y ejecutar autocorrectores.
+vp check --fix-dangerously  # Formatear y aplicar correcciones de lint, incluidas correcciones peligrosas y sugerencias.
+vp check --continue-on-error # Reportar todas las comprobaciones habilitadas, incluso si el formateo falla.
+vp check --quiet            # Ocultar advertencias de lint; aún reportar y fallar en caso de errores.
+vp check --deny-warnings    # Tratar las advertencias de lint como errores.
+vp check --no-fmt           # Omitir el formato; ejecutar lint (y verificación de tipos si está habilitado).
+vp check --no-lint          # Omitir reglas de lint; mantener la verificación de tipos cuando esté habilitada.
 vp check --no-fmt --no-lint # Solo comprobación de tipos (requiere que tanto `typeAware` como `typeCheck` estén habilitados).
 ```
 
 Si el formateo falla, `vp check` se detiene antes de que se ejecuten las comprobaciones de lint y tipos. Para corregir el formato y aplicar las correcciones de lint disponibles, ejecuta `vp check --fix`. Este comando modifica archivos. Para omitir el formato y ejecutar las comprobaciones habilitadas restantes, ejecuta `vp check --no-fmt`.
+
+Usa `vp check --fix-dangerously` para aplicar también correcciones peligrosas y sugerencias de lint. Esta opción habilita las correcciones de formato sin requerir `--fix`. Las correcciones peligrosas de lint pueden modificar el comportamiento del programa, por lo que debes revisar los cambios antes de confirmarlos (commit). Cuando se pasan ambas banderas, `--fix-dangerously` tiene prioridad para las correcciones de lint. Al igual que `--fix`, admite `--no-fmt` y `--continue-on-error`; las correcciones de lint se omiten cuando las reglas de lint están deshabilitadas con `--no-lint` o `check.lint: false`. Los diagnósticos de tipos no se corrigen automáticamente.
+
+Usa `vp check --continue-on-error` para ejecutar todas las comprobaciones habilitadas y reportar errores de formato, lint y tipos en una sola invocación sin modificar archivos. Las comprobaciones de tipos aún requieren las configuraciones existentes `lint.options.typeAware` y `lint.options.typeCheck`. El comando finaliza con un código de estado distinto de cero si alguna comprobación falla, incluso cuando las comprobaciones posteriores pasen. Sin `--continue-on-error`, se conserva el comportamiento existente de interrupción temprana (fail-fast).
+
+`--continue-on-error` también funciona con `--fix`: las comprobaciones continúan después de que una herramienta reporte un fallo, y el formateo se ejecuta nuevamente tras las correcciones de lint. Se conserva el primer código de estado de salida fallido. Las opciones como `--no-fmt`, `--no-lint`, `--quiet` y `--deny-warnings` mantienen su comportamiento habitual. Los errores de carga de configuración o de inicio del comando siguen abortando la ejecución.
 
 Coloca los flags de `vp check` antes de las rutas de archivos. Por ejemplo, usa `vp check --fix src/index.ts`. Los argumentos después de la primera ruta se pasan a las herramientas de formato y lint en lugar de a `vp check`.
 

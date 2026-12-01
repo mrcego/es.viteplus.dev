@@ -48,7 +48,7 @@ La opción [`run.cache`](/config/run#run-cache) en tu `vite.config.ts` de la ra�
 Vite Task utiliza el [rastreo automático de datos](/guide/automatic-data-tracking) para aprender qué necesita cada tarea para el almacenamiento en caché, de modo que no tengas que configurarlo manualmente. El rastreo automático de datos tiene dos niveles:
 
 - **Rastreo del sistema de archivos:** Vite Task registra las lecturas de archivos, las búsquedas de archivos faltantes, los listados de directorios y los archivos de salida escritos para cada tarea que tenga habilitado el almacenamiento en caché.
-- **Rastreo cooperativo:** las herramientas que informan a la caché pueden reportar metadatos que el rastreo del sistema de archivos no puede inferir. Vite+ admite esto para `vp build` hoy en día.
+- **Rastreo cooperativo:** las herramientas que informan a la caché pueden reportar metadatos que el rastreo del sistema de archivos no puede inferir. Por ejemplo, `vp build` y `vp test` admiten rastreo cooperativo.
 
 Usa [`input`](/config/run#input) u [`output`](/config/run#output) cuando una tarea necesite reglas de rastreo manuales. `input` controla qué invalida la caché. `output` controla qué archivos restaura Vite Task en caso de acierto de caché (cache hit).
 
