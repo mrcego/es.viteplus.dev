@@ -49,7 +49,7 @@ Recomendamos habilitar tanto `typeAware` como `typeCheck` en el bloque `lint`:
 - `typeAware: true` habilita reglas que requieren información de tipos de TypeScript.
 - `typeCheck: true` habilita la verificación de tipos completa durante el linting.
 
-Esta ruta está impulsada por [tsgolint](https://github.com/oxc-project/tsgolint) sobre el toolchain de TypeScript en Go. Proporciona a Oxlint acceso a la información de tipos y permite la verificación de tipos directamente a través de `vp lint` y `vp check`.
+Vite+ utiliza [tsrs](https://github.com/oxc-project/tsrs), un port en Rust del compilador de TypeScript 7. Su ejecutable `tsrs-lint` proporciona a Oxlint acceso a la información de tipos y permite la verificación de tipos directamente a través de `vp lint` y `vp check`.
 
 ## Plugins de JS
 

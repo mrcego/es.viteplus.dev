@@ -28,6 +28,22 @@ vp config --no-agent
 
 Usa `--no-hooks` cuando quieras que `vp config` deje intacta la configuración de hooks de Git existente. Usa `--no-agent` cuando quieras que omita las actualizaciones de los archivos de instrucciones de agentes de programaciÃ³n existentes. Puedes pasar ambos flags cuando quieras que `vp config` omita ambos pasos de configuración.
 
+Si `core.hooksPath` apunta a otro directorio de hooks, `vp config` omite la instalación del despachador para conservar la configuración existente. Ejecuta `vp hooks status` para inspeccionar la configuración actual.
+
+Después de migrar desde Husky, los clones existentes pueden conservar un `core.hooksPath` local con el valor `.husky` o `.husky/_`. `vp config` y `vp hooks enable` reemplazan automáticamente esta configuración obsoleta solo cuando el directorio anterior falta o está vacío, no quedan archivos de hook de Husky, el directorio de hooks de Vite+ contiene un script de hook y los manifiestos del repositorio y paquetes ancestros ya no declaran dependencias, configuración ni scripts de Husky.
+
+Si quedan archivos antiguos, ambos comandos conservan la configuración e informan que los hooks migrados de Vite+ no están activos. Esto incluye archivos sin modificar generados por Husky que quedan en clones existentes tras hacer pull de un commit de migración. Primero migra cualquier comprobación personalizada que quieras conservar, elimina las dependencias y comandos de ciclo de vida de Husky y luego cambia explícitamente este clon:
+
+```bash
+vp hooks enable --replace-husky
+# Si tus hooks migrados usan un directorio personalizado:
+vp hooks enable --replace-husky --hooks-dir .custom-hooks
+```
+
+La opción explícita cambia `core.hooksPath` y conserva los archivos antiguos. **Los hooks del directorio antiguo dejan de ejecutarse después del cambio.** El aviso de reemplazo explica este cambio. No agregues `--replace-husky` a `prepare` ni a otros scripts de ciclo de vida; es una elección de una sola vez para el clon actual.
+
+Tanto el reemplazo automático como el explícito conservan los ajustes de hooks globales y de ámbito de worktree, y rechazan rutas inseguras. El reemplazo se omite cuando hay múltiples worktrees registrados, porque la configuración local de Git es compartida y otro checkout podría seguir usando Husky. Las exclusiones mediante variables de entorno como `VP_GIT_HOOKS=0` y `HUSKY=0` siguen vigentes incluso con `--replace-husky`.
+
 También puedes establecer `VP_GIT_HOOKS=0` para deshabilitar la instalación de hooks desde scripts de ciclo de vida como `prepare` o `postinstall`.
 
 ### `vp staged`

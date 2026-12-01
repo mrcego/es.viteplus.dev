@@ -370,6 +370,7 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 
 **Otras reglas.**
 
+- Si `pnpm-workspace.yaml` habilita `trustPolicy: no-downgrade`, la migración agrega una excepción a `trustPolicyExclude` para la versión exacta de `tsrs` empaquetada con Vite+. Esto maneja la clasificación de confianza de pnpm para el lanzamiento inicial por etapas ([issue original](https://github.com/oxc-project/tsrs/issues/945)). Las excepciones existentes se conservan. Otros paquetes y otras versiones de `tsrs` siguen sujetos a la política. Ejecuta `vp migrate` si esta política bloquea una actualización.
 - Cada paquete que declara `vite-plus` también obtiene una dependencia de desarrollo directa de `vite` (ver [Vite y Sobrescrituras](#vite-y-sobrescrituras)).
 - Se conservan las sobrescrituras no relacionadas con formas de selectores y con valores de objeto.
 
