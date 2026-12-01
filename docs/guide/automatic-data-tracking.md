@@ -39,6 +39,24 @@ Para esta tarea, Vite Task registra los archivos fuente, archivos de configuraci
 
 El rastreo del sistema de archivos también rastrea las salidas. Si omites [`cache.output`](/config/run#cache-output), Vite Task archiva los archivos que el comando escribe después de una ejecución exitosa y los restaura en un acierto de caché.
 
+### Generadores que omiten archivos sin cambios
+
+Algunos generadores omiten archivos que ya están actualizados. Si la ejecución que llena la caché omite un archivo generado, el rastreo automático de salidas deja ese archivo fuera de la caché. Si eliminas el archivo más tarde, puede seguir faltando después de un acierto de caché.
+
+En `cache.output`, mantén `{ auto: true }` para archivar los archivos que escribe el generador. Agrega un glob para los archivos generados de modo que Vite Task también archive los archivos coincidentes que el generador omitió. Si el generador comprueba sus salidas anteriores, exclúyelos de `cache.input` para conservar la misma clave de caché cuando los elimines.
+
+```ts [vite.config.ts]
+tasks: {
+  codegen: {
+    command: 'paraglide-js compile --project ./project.inlang --outdir ./src/paraglide',
+    cache: {
+      input: [{ auto: true }, '!src/paraglide/**'],
+      output: [{ auto: true }, 'src/paraglide/**'],
+    },
+  },
+}
+```
+
 ### Entradas Reconstruibles
 
 Algunas herramientas leen archivos que también escriben:
@@ -282,5 +300,6 @@ Agrega configuración cuando tu proyecto tenga un comportamiento que el comando 
 | Excluir un directorio de salida de las entradas | `input: [{ auto: true }, '!dist/**']` |
 | Excluir un archivo temporal generado del rastreo de entrada y salida | `input: [{ auto: true }, '!.tmp/config.mjs']`<br>`output: [{ auto: true }, '!.tmp/config.mjs']` |
 | Evitar el rastreo automático de archivos para una tarea | `input: ['src/**']`<br>`output: ['dist/**']` |
+| Restaurar archivos generados que una tarea pueda omitir | `output: [{ auto: true }, 'src/paraglide/**']` |
 | Rastrear y pasar una variable de entorno | `env: ['NODE_ENV']` |
 | Pasar una variable de entorno sin registrarla en la huella digital | `untrackedEnv: ['GITHUB_ACTIONS']` |

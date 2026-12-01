@@ -19,6 +19,7 @@ La migración es idempotente: ejecutarla nuevamente después de una migración e
 En un proyecto que ya depende de `vite-plus`, `vp migrate` realiza solo una actualización: actualiza las dependencias y la configuración del gestor de paquetes, y finaliza las importaciones. No toca la configuración del proyecto.
 
 - `--full` también ejecuta las acciones de configuración: hooks de git, configuración del editor, archivos del agente, migración de ESLint y Prettier, shims de framework, la corrección de `baseUrl` en tsconfig y la conversión de Volta a `.node-version`.
+- `--full` comprueba una configuración existente de Renovate en busca del preset `group:vitePlus`. Consulta [Bots de Dependencias](./upgrade-project.md#bots-de-dependencias).
 - `--hooks`, `--agent` y `--editor` optan por una sola acción de configuración sin `--full`.
 
 Cuando una actualización predeterminada omite acciones de configuración que se aplicarían, imprime una sugerencia para ejecutar `vp migrate --full`. Los proyectos nuevos (que no son de Vite+) siempre ejecutan la migración completa.
@@ -130,6 +131,7 @@ Reglas relacionadas:
 
 - Una declaración `vite` directa nunca se elimina simplemente porque exista una sobrescritura raíz.
 - Se normalizan las declaraciones simples o desactualizadas; se mantienen las referencias a catálogos con nombre.
+- Cuando la migración establece o elimina la fijación propia de un paquete (`"."`) en una sobrescritura de npm o Bun, las entradas secundarias como `overrides.vite.postcss` permanecen en `package.json`.
 - La regla de entrada directa anterior es específica de pnpm. Bun duplica su alias de core como una dependencia directa para su resolución de pares, y los diseños de proveedores de navegadores de npm pueden necesitar una entrada `vite` de nivel superior para que los paquetes anidados de Vitest puedan resolver `vite`.
 
 ### Cuando se Requiere Vitest Directamente
@@ -165,13 +167,13 @@ Paquetes que **no** se alinean:
 - `@vitest/coverage-c8` se detuvo en una versión anterior y no tiene versión de Vitest 4; y
 - las integraciones de terceros `vitest-*` conservan sus propias versiones compatibles, aunque su peer dependency de Vitest requerida aún puede activar la [provisión directa](#cuando-se-requiere-vitest-directamente).
 
-Para el modo navegador, el entorno de ejecución base `@vitest/browser` y `@vitest/browser-preview` son empaquetados por Vite+ y se eliminan como dependencias directas. Los proveedores de Playwright y WebdriverIO siguen siendo opcionales: un proveedor conservado o inyectado se referencia a través del catálogo de herramientas preferido en la versión de Vitest integrada (o se escribe concretamente cuando los catálogos no son compatibles), y su par `playwright` o `webdriverio` se instala junto con él.
+Para el modo navegador, Vite+ empaqueta el entorno de ejecución base `@vitest/browser` y `@vitest/browser-preview`. La migración conserva una declaración para cualquiera de los dos paquetes si una importación preservada lo utiliza. Por ejemplo, una importación desde `@vitest/browser/context` necesita `@vitest/browser`. De lo contrario, la migración elimina estos paquetes empaquetados de las dependencias directas del proyecto. Los proveedores de Playwright y WebdriverIO siguen siendo opcionales: un proveedor conservado o inyectado se referencia a través del catálogo de herramientas preferido en la versión de Vitest integrada (o se escribe concretamente cuando los catálogos no son compatibles), y su par `playwright` o `webdriverio` se instala junto con él.
 
 Los proveedores se detectan antes de que se reescriban las importaciones. Esto cubre proyectos heredados que aliaron `vitest` a `@voidzero-dev/vite-plus-test` e importan desde `vitest/browser-<provider>`, `vitest/browser/providers/<provider>` o `vitest/plugins/browser-<provider>`: esas importaciones aún instalan la dependencia `@vitest/browser-playwright` o `@vitest/browser-webdriverio` correspondiente y su par del framework.
 
-Se conservan las sobrescrituras anidadas de npm y Bun con valores de objeto: son ámbitos definidos por el usuario en lugar de fijaciones de versión escalares.
-
 ## Reglas de Reescritura de Código Fuente
+
+La migración omite las reescrituras de importaciones de Vite y Vitest en los archivos donde la configuración raíz de lint desactiva `vite-plus/prefer-vite-plus-imports`. Si una plantilla fuera del workspace depende de la dependencia de un ancestro para una importación de Vitest preservada, la migración conserva esa declaración. Consulta [Mantener importaciones de upstream en plantillas y ejemplos](./migrate.md#mantener-importaciones-de-upstream-en-plantillas-y-ejemplos).
 
 ### Importaciones de `vite`
 

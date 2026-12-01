@@ -20,7 +20,7 @@ Si estás migrando un proyecto existente que aún depende de versiones anteriore
 - Confirma que `lint.options.typeAware` y `lint.options.typeCheck` están habilitados en `vite.config.ts`.
 - Comprueba si tu `tsconfig.json` aún utiliza `compilerOptions.baseUrl`.
 
-El motor de comprobación de tipos de Oxlint, impulsado por `tsgolint`, no soporta `baseUrl`. `vp migrate` y `vp lint --init` intentan ejecutar el comando `vp dlx @andrewbranch/ts5to6 --fixBaseUrl <ruta a tsconfig>` para solucionarlo antes de habilitar el linting con conocimiento de tipos. Si esa solución falla o es rechazada, Vite+ omite `typeAware` y `typeCheck`.
+El comprobador de tipos `tsrs` usado por Oxlint no soporta `baseUrl`. `vp migrate` y `vp lint --init` intentan ejecutar el comando `vp dlx @andrewbranch/ts5to6 --fixBaseUrl <ruta a tsconfig>` para solucionarlo antes de habilitar el linting con conocimiento de tipos. Si esa solución falla o es rechazada, Vite+ omite `typeAware` y `typeCheck`.
 
 ## La configuración anidada de lint o formato no se aplica {#nested-lint-or-format-config-is-not-applied}
 

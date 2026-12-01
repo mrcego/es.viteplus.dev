@@ -162,3 +162,41 @@ Si estás migrando un flujo de trabajo de GitHub Actions existente, a menudo pue
 - run: vp check
 - run: vp test
 ```
+
+## CI Offline con un registro privado
+
+Puedes instalar la [CLI local del proyecto](/guide/local-cli) desde un registro privado de npm como Verdaccio sin acceso público a internet. Si Node.js ya está instalado, no necesitas un espejo de descarga de Node.js. Si también necesitas `vp env`, consulta [Instalar desde espejos privados](/guide/global-cli#instalar-desde-espejos-privados).
+
+Configura el registro en el `.npmrc` del proyecto. Reemplaza la URL de ejemplo por la tuya.
+
+```ini [.npmrc]
+registry=https://npm.corp.example/
+```
+
+Si reflejas paquetes manualmente, ejecuta `pnpm list --lockfile-only --depth Infinity --json` para listar las dependencias bloqueadas del proyecto. Incluye las dependencias de desarrollo y usa los campos `os`, `cpu` y `libc` de `pnpm-lock.yaml` para seleccionar paquetes nativos opcionales para tu plataforma.
+
+::: tip Evitar descargas de gestores de paquetes
+Con las versiones `1.6.x` y `1.7.x` de `vite-plus`, establece `VP_ENV_FORBIDDEN=1` antes de ejecutar `vp` para evitar que descargue el gestor de paquetes fijado del proyecto. En PowerShell, establécelo en la misma sesión que los comandos siguientes.
+
+```powershell
+$env:VP_ENV_FORBIDDEN = '1'
+```
+
+Este ajuste desactiva la gestión de Node.js y gestores de paquetes por parte de Vite+. Ejecuta `pnpm install` directamente porque `vp install` requiere un gestor de paquetes gestionado en esas versiones.
+
+A partir de `1.8.0`, puedes omitir la variable cuando usas únicamente la CLI local del proyecto. Utiliza el gestor de paquetes disponible en `PATH`.
+:::
+
+En Windows, ejecuta estos comandos en el paquete que declara `vite-plus`, con el pnpm fijado del proyecto en `PATH` y un `pnpm-lock.yaml` confirmado en git.
+
+```powershell
+pnpm install --frozen-lockfile
+.\node_modules\.bin\vp.cmd check
+.\node_modules\.bin\vp.cmd test
+```
+
+### ¿Qué comandos pueden usar la red?
+
+- `vp lint`, `vp fmt --check`, `vp check` y `vp test` utilizan herramientas instaladas. Instala por adelantado cualquier entorno de pruebas, proveedor de cobertura o binario de navegador que tu suite necesite. La configuración del proyecto, los plugins y las pruebas pueden realizar sus propias solicitudes.
+- `vp run` puede reproducir una tarea desde su caché local. En un fallo de caché, la tarea ejecuta su propio comando, el cual puede usar la red. Una caché remota configurada también necesita acceso a la red.
+- `vp install`, `vp add` y `vp dlx` pueden obtener paquetes. `vp migrate` puede instalar dependencias. Con `vp create`, la plantilla determina el origen. Por ejemplo, `vite:application` usa `create-vite@latest` del registro y `vite:library` descarga su plantilla desde GitHub.

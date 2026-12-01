@@ -37,6 +37,8 @@ Ejecuta su binario a través de tu gestor de paquetes. Por ejemplo:
 
 La documentación utiliza comandos `vp` simples para facilitar la lectura. Sin la CLI global, antepón a los comandos interactivos el ejecutor de binarios locales de tu gestor de paquetes, como `pnpm exec`.
 
+Consulta [cómo instalar y ejecutar la CLI local sin acceso público a internet](/guide/ci#ci-offline-con-un-registro-privado).
+
 ### Instalación Manual
 
 Si estás migrando manualmente un proyecto a Vite+, instala estas dependencias de desarrollo primero:

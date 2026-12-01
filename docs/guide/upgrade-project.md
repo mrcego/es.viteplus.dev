@@ -29,7 +29,19 @@ Establece el alias de `vite` a ese valor. Actualiza estas entradas dondequiera q
 
 ### Bots de Dependencias
 
-Dependabot y Renovate ven `vite-plus` y el alias de `vite` como dos dependencias separadas con versiones diferentes. Un bot puede actualizar una sin la otra. Vite+ entonces se detiene antes de ejecutar un comando de Vite y te pide que ejecutes `vp migrate`. Antes de fusionar la actualización de un bot, comprueba que el alias de `vite` coincida con la salida de `npm view vite-plus@<version> dependencies.vite`. Si no coincide, ejecuta `vp migrate` en la rama del bot. Migrate fija el alias correspondiente, los overrides y la versión de Vitest.
+Dependabot y Renovate ven `vite-plus` y el alias de `vite` como dos dependencias separadas con versiones diferentes. Un bot puede actualizar una sin la otra. Vite+ entonces se detiene antes de ejecutar un comando de Vite y te pide que ejecutes `vp migrate`.
+
+Renovate puede agrupar actualizaciones elegibles de Vite+ y Vitest en un solo PR. En la primera migración, `vp migrate` comprueba tu configuración existente de Renovate en formato JSON, JSONC o JSON5. Para un proyecto que ya utiliza Vite+, ejecuta `vp migrate --full` para comprobarlo nuevamente. Si falta `group:vitePlus`, una ejecución interactiva pregunta antes de agregarlo a `extends` y toma **Sí** por defecto. Una ejecución no interactiva lo agrega automáticamente. En archivos `.json5`, la edición conserva comentarios, comillas y formato existentes.
+
+Si tu configuración nombra un único preset como cadena de texto, la migración lo mantiene primero en la nueva lista `extends`. Para habilitar la agrupación manualmente, añade el [preset `group:vitePlus`](https://docs.renovatebot.com/presets-group/#groupviteplus) al final de tu lista `extends` existente.
+
+```json [renovate.json]
+{
+  "extends": ["config:recommended", "group:vitePlus"]
+}
+```
+
+Renovate aún puede proponer una versión de Vitest antes de que Vite+ la empaquete. Antes de fusionar la actualización de un bot, comprueba que el alias de `vite` coincida con la salida de `npm view vite-plus@<version> dependencies.vite` y que la [versión fijada de Vitest](#actualizar-la-version-fijada-de-vitest) coincida con la versión empaquetada. Si alguna versión difiere, ejecuta `vp migrate` en la rama del bot. Migrate fija el alias correspondiente, los overrides y la versión de Vitest.
 
 Sin la CLI global, ejecuta los comandos `vp` de esta página a través de tu gestor de paquetes, por ejemplo `pnpm exec vp toolchain vitest`.
 

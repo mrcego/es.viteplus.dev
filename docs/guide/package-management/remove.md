@@ -12,9 +12,9 @@ vp remove -g --dry-run typescript
 
 | Opción                 | Descripción                                                   | Notas                                                                           |
 | ---------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `-D, --save-dev`       | Elimina de devDependencies.                                   |                                                                                 |
-| `-O, --save-optional`  | Elimina de optionalDependencies.                              |                                                                                 |
-| `-P, --save-prod`      | Elimina de dependencies.                                      |                                                                                 |
+| `-D, --save-dev`       | En pnpm, apunta a `devDependencies`.                          |                                                                                 |
+| `-O, --save-optional`  | En pnpm, apunta a `optionalDependencies`.                     |                                                                                 |
+| `-P, --save-prod`      | En pnpm, apunta a `dependencies`.                             |                                                                                 |
 | `-r, --recursive`      | Elimina de todos los paquetes del espacio de trabajo.          |                                                                                 |
 | `--filter <pattern>`   | Selecciona espacios de trabajo por patrón.                    | Se puede repetir.                                                               |
 | `-w, --workspace-root` | Elimina de la raíz del espacio de trabajo.                    |                                                                                 |
@@ -33,9 +33,9 @@ Los comandos siguientes describen operaciones del proyecto. El modo global se de
 
 | Opción                 | npm            | pnpm | Yarn Classic | Yarn Modern | Bun | Notas                              |
 | ---------------------- | -------------- | ---- | ------------ | ----------- | --- | ---------------------------------- |
-| `-D, --save-dev`       | Sí             | Sí   | Sí           | No          | Sí  |                                    |
-| `-O, --save-optional`  | Sí             | Sí   | Sí           | No          | Sí  |                                    |
-| `-P, --save-prod`      | Sí             | Sí   | Sí           | No          | Sí  |                                    |
+| `-D, --save-dev`       | Sí             | Sí   | No           | No          | No  | npm incluye `dependencies`.        |
+| `-O, --save-optional`  | Sí             | Sí   | No           | No          | No  | npm incluye `dependencies`.        |
+| `-P, --save-prod`      | Sí             | Sí   | No           | No          | No  | npm incluye `devDependencies`.     |
 | `-r, --recursive`      | 8.1.0 o post.  | Sí   | No           | No          | No  | npm incluye la raíz del workspace. |
 | `--filter <pattern>`   | 7.14.0 o post. | Sí   | No           | No          | No  |                                    |
 | `-w, --workspace-root` | 8.1.0 o post.  | Sí   | No           | No          | No  |                                    |

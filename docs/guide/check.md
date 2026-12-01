@@ -59,3 +59,11 @@ export default defineConfig({
 });
 ```
 
+### Leer la configuración
+
+`vp check` lee los bloques `lint`, `fmt` y `check` sin ejecutar `vite.config.*` cuando puede hacerlo y, en caso contrario, carga la configuración a través de Vite. Si `vp check` no detecta tus ajustes, establece `VP_SKIP_STATIC_CONFIG=1` para cargar siempre la configuración mediante Vite:
+
+```bash
+VP_SKIP_STATIC_CONFIG=1 vp check
+```
+
