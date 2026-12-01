@@ -35,6 +35,12 @@ pmOnFail: ignore
 
 Cuando un proyecto declara `packageManager` (o `devEngines.packageManager`) en `package.json`, los shims de los gestores de paquetes correspondientes también utilizan esa versión. Por ejemplo, `packageManager: "npm@10.9.4"` hace que tanto `npm` como `npx` se ejecuten mediante npm 10.9.4. Por ejemplo, pnpm controla `pnpm`, `pnpx`, `pn` y `pnx`; invocar `npm` aún resuelve npm de forma independiente. Sin una selección de proyecto coincidente, un shim nombrado usa su versión predeterminada configurada y, de lo contrario, usa la última versión sin preguntar. El shim de npm recurre al npm incluido con Node. `vp env use npm` selecciona la última versión de npm independiente para la shell actual cuando no se ha configurado ninguna versión de proyecto ni valor predeterminado global.
 
+Las especificaciones de gestores de paquetes siguen el orden de npm: primero una versión exacta, luego un rango semver y después una etiqueta de distribución (dist-tag). `default` es un alias de `latest`, excepto para npm, donde selecciona el `npm` en `PATH`.
+
+::: details Caché de etiquetas de distribución (dist-tag)
+Cuando se resuelve una etiqueta de distribución del gestor de paquetes como `latest` o `latest-10`, incluido un shim nombrado que recurre a la última versión, la versión resuelta se almacena en caché durante una hora. Una caché caducada sigue estando disponible cuando no se puede acceder al registro. Los registros distintos de `https://registry.npmjs.org` que tienen credenciales en `.npmrc` se consultan en cada resolución, porque sus respuestas pueden diferir entre usuarios.
+:::
+
 `pn` ejecuta el mismo binario gestionado que `pnpm`, y `pnx` ejecuta el mismo binario gestionado que `pnpx` (`pnpm dlx`). Estos alias también funcionan con versiones gestionadas de pnpm anteriores a v11.
 
 Una instalación nueva utiliza el diseño de plataforma dividido por defecto. En Unix, Vite+ almacena los runtimes administrados y los archivos relacionados en `~/.local/share/vite-plus`. Almacena los scripts de configuración en `~/.config/vite-plus` y los enlaces binarios (shims) en `~/.local/bin`. En Windows, estos van en `%LOCALAPPDATA%\vite-plus\data`, `%LOCALAPPDATA%\vite-plus\config` y `%LOCALAPPDATA%\vite-plus\bin`.
