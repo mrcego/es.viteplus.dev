@@ -77,6 +77,8 @@ El `vp-setup.exe` aún no tiene firma de código. Es posible que tu navegador mu
 
 Para macOS y Linux, consulta la [guía del tap de Homebrew](/guide/homebrew) para obtener instrucciones de instalación.
 
+Si tu firewall restringe las conexiones salientes, consulta [Hosts de Red](#hosts-de-red).
+
 El instalador utiliza la versión de Node.js fijada en [`.node-version`](https://github.com/voidzero-dev/vite-plus/blob/main/.node-version) del repositorio de Vite+ para instalar sus dependencias de JavaScript. Cada lanzamiento de Vite+ integra esta versión en tiempo de compilación. El desarrollo y CI usan el mismo archivo, el cual el flujo de trabajo de actualización de dependencias mantiene al día. Las integraciones de CI pueden seleccionar otra versión compatible mediante [`VP_SETUP_NODE_VERSION`](#vp-setup-node-version).
 
 Los scripts de instalación y `vp-setup.exe` leen [variables de entorno](/guide/global-cli#variables-de-instalacion) como `VP_VERSION` y `VP_HOME`.
@@ -234,6 +236,15 @@ Mantén esta sobrescritura de forma temporal. Las instalaciones y actualizacione
   NPM_CONFIG_REGISTRY=https://registry.npmmirror.com curl -fsSL https://vite.plus | bash
   ```
 
+#### `VP_LEGACY_INSTALLER_URL`
+
+- **Propósito**: URL del script de respaldo para binarios antiguos que no pueden ejecutar su propia configuración. El instalador usa esta URL únicamente si falta el script heredado correspondiente en el directorio del instalador.
+- **Predeterminado**: `https://viteplus.dev/install-legacy.sh` en macOS y Linux, o `https://viteplus.dev/install-legacy.ps1` en Windows.
+- **Ejemplo**:
+  ```bash
+  VP_LEGACY_INSTALLER_URL=file:///opt/vite-plus/install-legacy.sh bash ./install.sh
+  ```
+
 #### `VP_NODE_MANAGER`
 
 - **Propósito**: Habilita o deshabilita la gestión de Node.js durante la configuración
@@ -274,6 +285,7 @@ Mantén esta sobrescritura de forma temporal. Las instalaciones y actualizacione
 #### Variables de desarrollo
 
 - `VP_DOWNLOAD_BASE_URL`: Sobrescribe la URL base de descarga para artefactos binarios.
+- Usa `VP_LOCAL_TGZ` y `VP_LOCAL_BINARY` cuando desarrolles Vite+ mismo. Suministran un archivo `vite-plus.tgz` y un binario `vp` local. Para instalaciones en producción sin acceso público a internet, [usa espejos privados](#instalar-desde-espejos-privados).
 
 ### Variables de Ejecución
 
@@ -281,8 +293,9 @@ Estas variables afectan al comando `vp` y a los shims gestionados durante el uso
 
 #### `VP_NODE_DIST_MIRROR`
 
-- **Propósito**: Espejo personalizado para descargar distribuciones de Node.js
-- **Predeterminado**: `https://nodejs.org/dist`
+- **Propósito**: URL de espejo personalizado para distribuir versiones de Node.js
+- **Predeterminado**: `https://nodejs.org/dist` en macOS, Windows y Linux con glibc, o `https://unofficial-builds.nodejs.org/download/release` en Linux con musl.
+- **Detalles**: [Espejo Personalizado de Node.js](/guide/env#espejo-personalizado-de-nodejs)
 - **Ejemplo**: `https://npmmirror.com/mirrors/node`
 
 #### `VP_NODE_VERSION`
@@ -443,6 +456,62 @@ Usa Homebrew para [actualizar](/guide/upgrade#homebrew) o [eliminar](/guide/impl
 `vp env doctor` identifica el origen de Homebrew, el nombre de la fórmula y su ruta binaria. Comprueba el comando `vp` y el directorio de shims de usuario en el `PATH` por separado. Si solo falta el directorio de shims, sigue sus instrucciones de configuración de terminal para habilitar los shims.
 
 Consulta la [guía oficial del tap](/guide/homebrew) para la configuración del registro e instrucciones de migración.
+
+### Instalar desde espejos privados
+
+Para instalar la CLI global sin acceso público a internet, necesitas las URL de un registro privado de npm y un espejo de Node.js. Usa una copia local de `install.ps1` o `vp-setup.exe` en Windows, o de `install.sh` en macOS y Linux.
+
+En Windows, define `VP_VERSION` con la versión exacta de Vite+ en tu registro y reemplaza las URL de ejemplo por las URL de tu espejo.
+
+```powershell
+$env:VP_VERSION = "<vite-plus-version>"
+$env:NPM_CONFIG_REGISTRY = "https://npm.corp.example/"
+$env:VP_NODE_DIST_MIRROR = "https://artifacts.corp.example/nodejs/dist"
+.\install.ps1
+```
+
+::: details ¿Qué archivos necesitan los espejos?
+
+- **Registro npm** (`NPM_CONFIG_REGISTRY`). El instalador lee el paquete de la CLI global para tu plataforma, como `@voidzero-dev/vite-plus-cli-win32-x64-msvc` para Windows x64. El registro debe conservar los campos publicados `dist.integrity` y `dist.attestations.provenance.predicateType` y servir el tarball en una URL alcanzable desde tu máquina. Los scripts de arranque necesitan acceso de lectura a este paquete sin credenciales de `.npmrc`. El registro también debe servir el pnpm fijado por el instalador y las dependencias de tu plataforma listadas en el `vp-install-lock.yaml` del paquete de la CLI global.
+- **Espejo de Node.js** (`VP_NODE_DIST_MIRROR`). El instalador espera la estructura de distribución de Node.js, incluyendo `index.json`, el archivo comprimido para tu plataforma y los archivos de suma de verificación (checksum). El campo `vpNodeVersion` en el paquete de la CLI global especifica la versión predeterminada de Node.js. Consulta [Espejo Personalizado de Node.js](/guide/env#espejo-personalizado-de-nodejs).
+
+También puedes encontrar `vp-install-lock.yaml` junto al binario `vp` en el [archivo de lanzamiento](https://github.com/voidzero-dev/vite-plus/releases) de la versión que planeas instalar. Para conocer la versión de pnpm del instalador, revisa `PINNED_PNPM_VERSION` en `crates/vp_setup/src/install.rs` en la misma etiqueta de lanzamiento.
+
+:::
+
+Las variables de desarrollo `VP_LOCAL_TGZ` y `VP_LOCAL_BINARY` suministran únicamente la compilación local. La configuración aún necesita Node.js, pnpm y las dependencias de la CLI.
+
+Si solo necesitas la CLI en tu proyecto, puedes [instalar `vite-plus` desde un registro privado](/guide/ci#ci-offline-con-un-registro-privado).
+
+## Hosts de Red
+
+En Linux, puedes copiar `install.sh` desde una máquina conectada y ejecutar `bash ./install.sh`. Para una versión estable usando npm o pnpm con paquetes del registro público, permite tráfico saliente HTTPS hacia el registro npm y el host de Node.js correspondiente a tu plataforma.
+
+### Configuración y uso diario
+
+| Host predeterminado                                                                                             | Cuándo lo necesitas                                                                                                                                                   | Sobrescritura                                                                                         |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `registry.npmjs.org`                                                                                            | Setup y `vp upgrade` obtienen la CLI, pnpm y dependencias. `vp env` descarga gestores de paquetes. `vp install`, `vp dlx` y `vp create` pueden descargar paquetes npm. | [`NPM_CONFIG_REGISTRY`](#npm-config-registry). Las descargas de gestores gestionados también leen `.npmrc`. |
+| `nodejs.org` en macOS, Windows y Linux con glibc. `unofficial-builds.nodejs.org` en Linux con musl (como Alpine). | Setup y `vp env` resuelven versiones como `lts` y descargan Node.js.                                                                                                  | [`VP_NODE_DIST_MIRROR`](#vp-node-dist-mirror)                                                         |
+
+`vp env list-remote` lista versiones de Node.js y gestores de paquetes. Usa `vp env list-remote node` para consultar únicamente el índice de Node.js. La verificación de firma de Node.js utiliza claves integradas y no requiere un servidor de claves.
+
+Los comandos interactivos de `vp` pueden consultar npm en busca de actualizaciones incluso con todas las herramientas instaladas. Vite+ almacena el resultado en caché durante 24 horas. Establece `VP_NO_UPDATE_CHECK=1` para deshabilitar las [comprobaciones automáticas de actualizaciones](/guide/upgrade#comprobaciones-automaticas-de-actualizaciones).
+
+### Hosts para características específicas
+
+| Característica                              | Hosts adicionales                                                          | Cuándo los necesitas                                                                                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Instalador de una sola línea                | `vite.plus`, `viteplus.dev`                                                | `vite.plus` redirige a `install.sh` o `install.ps1` en `viteplus.dev`. Una copia local omite esta descarga. Binarios más antiguos también pueden requerir el [instalador heredado](#vp-legacy-installer-url). |
+| Instalador independiente de Windows         | `setup.viteplus.dev`, `github.com`, `release-assets.githubusercontent.com` | La página de configuración enlaza a GitHub Releases, que redirige al host de activos. Puedes copiar el ejecutable desde una máquina conectada.                                                          |
+| [Tap estable de Homebrew](/guide/homebrew)  | `github.com`, `release-assets.githubusercontent.com`                       | Homebrew obtiene el tap y el archivo de lanzamiento al instalar o actualizar. El primer uso también necesita los hosts de npm y Node.js anteriores.                                                     |
+| [Compilaciones de vista previa](#vp-pr-version) | `registry-bridge.viteplus.dev`                                         | El puente sirve paquetes de vista previa. Otras dependencias pueden seguir viniendo de `registry.npmjs.org`.                                                                                            |
+| Plantillas de GitHub para `vp create`       | `github.com`, `codeload.github.com`                                        | Para plantillas como `vite:library`, `degit` resuelve la revisión en GitHub y descarga el archivo desde codeload.                                                                                      |
+| Proyectos Yarn                              | `registry.yarnpkg.com`                                                     | Yarn obtiene las dependencias del proyecto aquí por defecto. En Yarn moderno, define [`npmRegistryServer`](https://yarnpkg.com/configuration/yarnrc#npmRegistryServer) en `.yarnrc.yml` para cambiarlo. |
+
+Las dependencias del proyecto, generadores y tareas pueden contactar otros hosts. Los generadores pueden llamar a `api.github.com`. Vite+ deshabilita estas consultas para los generadores de Bingo del espacio de trabajo con `--skip-requests`. Consulta [qué comandos pueden usar la red](/guide/ci#que-comandos-pueden-usar-la-red).
+
+Para máquinas sin acceso público a internet, consulta [Instalar desde espejos privados](#instalar-desde-espejos-privados).
 
 ## Usar sin un Paquete Local
 

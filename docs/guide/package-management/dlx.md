@@ -21,7 +21,7 @@ Los argumentos después del comando se pasan al programa ejecutado, no se analiz
 
 ## Compatibilidad
 
-- **npm:** `npm exec --yes`.
+- **npm:** `npm exec --yes`. npm 6 no tiene `npm exec`, por lo que Vite+ ejecuta su `npx`.
 - **pnpm:** `pnpm dlx`.
 - **Yarn Classic:** Respaldo (fallback): `npx --yes`.
 - **Yarn Modern:** `yarn dlx`.

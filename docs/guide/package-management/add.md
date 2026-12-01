@@ -51,7 +51,7 @@ Los comandos siguientes describen operaciones del proyecto. El modo global se de
 
 | Opción                       | npm                       | pnpm            | Yarn Classic | Yarn Modern  | Bun             | Notas                                                    |
 | ---------------------------- | ------------------------- | --------------- | ------------ | ------------ | --------------- | -------------------------------------------------------- |
-| `-P, --save-prod`            | Sí                        | Sí              | Sí           | Sí           | Sí              |                                                          |
+| `-P, --save-prod`            | Sí                        | Sí              | Sí           | Sí           | Sí              | Yarn y Bun dejan una entrada existente en su lugar.      |
 | `-D, --save-dev`             | Sí                        | Sí              | Sí           | Sí           | Sí              |                                                          |
 | `--save-peer`                | Sí                        | Sí              | Sí           | Sí           | Sí              |                                                          |
 | `-O, --save-optional`        | Sí                        | Sí              | Sí           | Sí           | Sí              |                                                          |

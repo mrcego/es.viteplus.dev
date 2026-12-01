@@ -274,7 +274,7 @@ Por defecto, los patrones glob de cadenas se resuelven de forma relativa al dire
 
 Vite Task archiva automáticamente los archivos generados por la ejecución exitosa de una tarea y los restaura cuando hay un acierto en la caché.
 
-Si omites `output`, Vite Task utiliza el rastreo automático de escritura para elegir esos archivos. Agrega entradas explícitas en `output` cuando necesites sobrescribir qué archivos se restauran.
+Si omites `output`, Vite Task utiliza el rastreo automático de escritura para elegir esos archivos. Un glob de salida como `dist/**` captura los archivos coincidentes que existen cuando la tarea finaliza. Usa un glob para [generadores que omiten archivos sin cambios](/guide/automatic-data-tracking#generadores-que-omiten-archivos-sin-cambios).
 
 ```ts [vite.config.ts]
 tasks: {

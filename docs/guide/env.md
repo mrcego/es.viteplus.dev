@@ -18,6 +18,8 @@ El alias `lts` selecciona el lanzamiento LTS más reciente. El alias `latest` se
 
 `devEngines.runtime` tiene mayor prioridad que `engines.node` porque declara el requisito del entorno de desarrollo, mientras que `engines.node` es un rango de soporte orientado al consumidor. `vp env doctor` advierte cuando las fuentes declaradas entran en conflicto.
 
+`devEngines.runtime.version` acepta únicamente versiones y rangos semver, al igual que npm y pnpm. Alias como `lts/*` y `latest` funcionan en `.node-version`, `.nvmrc` y argumentos de la CLI, pero no en este campo. Cuando este campo selecciona la versión de Node.js, un alias hace que el comando falle con el valor predeterminado `onFail` (`error`) o `download`. Con `warn` o `ignore`, Vite+ omite la entrada y comprueba las siguientes fuentes. Cuando un `.node-version` válido en el mismo directorio selecciona la versión, un alias en este campo solo produce una advertencia, y ninguna advertencia cuando su `onFail` es `ignore`. Para fijar la versión LTS actual allí, ejecuta `vp env pin lts`.
+
 ::: tip Usar pnpm con la administración de entornos de ejecución de Vite+
 pnpm también puede administrar el entorno de ejecución declarado en `devEngines.runtime`. Cuando tanto pnpm como Vite+ administran Node.js, pueden descargar la misma versión por separado o seleccionar versiones diferentes, causando un comportamiento inconsistente entre comandos.
 
@@ -237,8 +239,74 @@ Los selectores omiten los campos de nivel superior o las familias de gestores de
 
 ## Espejo Personalizado de Node.js
 
-Por defecto, Vite+ descarga Node.js desde `https://nodejs.org/dist`. Si estás detrás de un proxy corporativo o necesitas usar un espejo interno (por ejemplo, Artifactory), establece la variable de entorno `VP_NODE_DIST_MIRROR`:
+Establece `VP_NODE_DIST_MIRROR` para usar un espejo para búsquedas y descargas de versiones de Node.js. La URL predeterminada depende de tu plataforma.
+
+- macOS, Windows y Linux con glibc usan `https://nodejs.org/dist`.
+- Linux con musl usa `https://unofficial-builds.nodejs.org/download/release`.
 
 ```bash
 export VP_NODE_DIST_MIRROR="https://custom-mirror.example.com/nodejs"
 ```
+
+Para reglas de firewall, consulta [Hosts de Red](/guide/global-cli#hosts-de-red).
+
+## Reemplazar nvm o fnm
+
+`vp env` puede reemplazar a [nvm](https://github.com/nvm-sh/nvm) y [fnm](https://github.com/Schniz/fnm) para la gestión de versiones de Node.js. Lee los archivos de versión que utilizan esas herramientas, por lo que los proyectos existentes no requieren cambios. Los comandos de `vp env` no ejecutan Node.js por sí mismos, de modo que los proyectos que usan versiones anteriores, como Node.js 16 o 18, también funcionan.
+
+### Similitudes entre nvm o fnm y Vite+
+
+- Los archivos `.nvmrc` y `.node-version` funcionan tal como están. Vite+ también lee `engines.node` y `devEngines.runtime` en `package.json`. Consulta la [Vista General](#vista-general) para ver el orden de estas fuentes.
+- Un archivo `.nvmrc` puede contener una versión exacta como `18.20.8` o `v18.20.8`, una versión mayor como `18`, un alias LTS como `lts/*` o `lts/hydrogen`, o `node` para el lanzamiento más reciente. Vite+ ignora `system`, `default` e `iojs`, y luego comprueba la siguiente fuente.
+- No necesitas un hook de cambio de directorio, como `fnm env --use-on-cd` o un script de uso automático de nvm. Los shims de `node`, `npm` y `npx` seleccionan la versión del directorio actual cada vez que se ejecutan. Un editor o un script obtiene la misma versión cuando el directorio de shims está en su `PATH`.
+- Cuando un shim necesita una versión que no está instalada, Vite+ la instala. Para instalar una versión por adelantado, usa `vp env install`.
+
+### Equivalentes de Comandos
+
+| Tarea                                     | nvm                       | fnm                               | Vite+                               |
+| ----------------------------------------- | ------------------------- | --------------------------------- | ----------------------------------- |
+| Instalar una versión                      | `nvm install 18`          | `fnm install 18`                  | `vp env install 18`                 |
+| Usar una versión en la shell actual       | `nvm use 18`              | `fnm use 18`                      | `vp env use 18`                     |
+| Definir la versión predeterminada         | `nvm alias default 18`    | `fnm default 18`                  | `vp env default 18`                 |
+| Fijar la versión del proyecto             | Editar `.nvmrc`           | Editar `.node-version`            | `vp env pin 18`                     |
+| Mostrar la versión actual                 | `nvm current`             | `fnm current`                     | `vp env current`                    |
+| Listar versiones instaladas               | `nvm ls`                  | `fnm list`                        | `vp env list node`                  |
+| Listar versiones disponibles              | `nvm ls-remote`           | `fnm list-remote`                 | `vp env list-remote node`           |
+| Ejecutar un comando con una versión       | `nvm exec 18 node app.js` | `fnm exec --using=18 node app.js` | `vp env exec --node 18 node app.js` |
+| Mostrar la ruta de `node`                 | `nvm which current`       |                                   | `vp env which node`                 |
+| Desinstalar una versión                   | `nvm uninstall 16.20.2`   | `fnm uninstall 16.20.2`           | `vp env uninstall 16.20.2`          |
+
+`vp env use` cambia únicamente la shell actual y requiere la configuración de shell de `vp env setup`. En el Símbolo del sistema (Command Prompt), usa `vp-use` en su lugar. Consulta [Configuración](#configuracion).
+
+`vp env pin` actualiza un archivo `.nvmrc` o `.node-version` existente. Consulta [Gestión de Versiones](#gestion-de-versiones) para conocer los demás destinos de fijación.
+
+### Migrar desde nvm o fnm
+
+1. Instala la CLI global de Vite+. Consulta [Instalación en la CLI Global](/guide/global-cli#instalacion).
+2. Asegúrate de que Vite+ administre Node.js:
+
+   ```bash
+   vp env on node
+   ```
+
+3. Elimina las líneas que cargan nvm o fnm de tu perfil de shell, como `~/.zshrc`, `~/.bashrc` o `$PROFILE` en PowerShell. Esas líneas colocan el `node` de nvm o fnm antes de los shims de Vite+ en `PATH`. Por ejemplo:
+
+   ```bash
+   # nvm
+   export NVM_DIR="$HOME/.nvm"
+   [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+   # fnm
+   eval "$(fnm env --use-on-cd)"
+   ```
+
+4. Abre una nueva terminal y ejecuta `vp env doctor node`. En su sección `PATH`, la línea de `node` debe mostrar el shim de Vite+. Una advertencia como `node ~/.nvm/... (not vp shim)` significa que otro `node` sigue apareciendo primero.
+5. En cada proyecto, ejecuta `node -v` para comprobar la versión seleccionada.
+6. Vuelve a instalar las herramientas de línea de comandos globales que necesites con [`vp install -g`](/guide/package-management/global-packages). Los paquetes que instalaste con `npm install -g` bajo nvm o fnm permanecen en los directorios de esas herramientas.
+7. Después de comprobar tus proyectos, puedes desinstalar nvm o fnm.
+
+### Versiones Anteriores de Node.js
+
+`vp env` puede instalar una versión de Node.js siempre que el proyecto Node.js publique un binario para tu sistema operativo y arquitectura de CPU.
+
+Los gestores de paquetes y otras herramientas que ejecutes mantienen sus propios requisitos de Node.js.

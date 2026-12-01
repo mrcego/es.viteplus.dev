@@ -43,7 +43,7 @@ vp install react
 
 Los comandos siguientes describen operaciones del proyecto. El modo global se describe en [Opciones](#opciones).
 
-- **npm:** `npm install`, o `npm ci` con `--frozen-lockfile` y sin nombres de paquetes. Con nombres de paquetes: `npm install`.
+- **npm:** `npm install`, o `npm ci` con `--frozen-lockfile` y sin nombres de paquetes. Agregar `--lockfile-only` ejecuta `npm ci --dry-run --ignore-scripts`, lo que comprueba el lockfile sin modificar `node_modules`. Con nombres de paquetes: `npm install`.
 - **pnpm:** `pnpm install`. Con nombres de paquetes: `pnpm add`.
 - **Yarn Classic:** `yarn install`. Con nombres de paquetes: `yarn add`.
 - **Yarn Modern:** `yarn install`. Con nombres de paquetes: `yarn add`.
@@ -56,7 +56,7 @@ Los comandos siguientes describen operaciones del proyecto. El modo global se de
 | `--no-optional`          | Sí                        | Sí                    | Sí                    | No                    | Sí                               |                                                          |
 | `--frozen-lockfile`      | Sin nombres de paquetes   | Sin nombres de paquetes| Sí                   | Sin nombres de paquetes| Sí                              |                                                          |
 | `--no-frozen-lockfile`   | Sin nombres de paquetes   | Sin nombres de paquetes| Sin nombres de paquetes| Sin nombres de paquetes| Sí                             |                                                          |
-| `--lockfile-only`        | Sin --frozen-lockfile     | Sí                    | No                    | 3 o posterior         | Sí                               | npm ignora esto en modo CI.                              |
+| `--lockfile-only`        | Sí                        | Sí                    | No                    | 3 o posterior         | Sí                               | Con --frozen-lockfile, usa npm 11.16.0 o posterior.      |
 | `--prefer-offline`       | Sí                        | Sí                    | Sí                    | No                    | 1.4.1 o posterior                |                                                          |
 | `--offline`              | Sí                        | Sí                    | Sí                    | No                    | 1.4.1 o posterior                |                                                          |
 | `-f, --force`            | Sin --frozen-lockfile     | Sí                    | Sí                    | No                    | Sí                               | npm ignora esto en modo CI.                              |
