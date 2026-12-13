@@ -113,7 +113,7 @@ tasks: {
 Las dependencias pueden hacer referencia a tareas en otros paquetes utilizando el formato `paquete#tarea`:
 
 ```ts [vite.config.ts]
-dependsOn: ['@my/core#build', '@my/utils#lint'];
+dependsOn: ["@my/core#build", "@my/utils#lint"];
 ```
 
 Usa la forma de objeto `{ task: string, from: DependsOnFrom }` para hacer referencia a las tareas de todas las dependencias:
@@ -249,6 +249,7 @@ tasks: {
 ```
 
 El campo `base` es obligatorio y controla cómo se resuelve el patrón glob:
+
 - `"package"`: relativo al directorio del paquete
 - `"workspace"`: relativo a la raíz del workspace
 
@@ -340,4 +341,3 @@ tasks: {
   },
 }
 ```
-

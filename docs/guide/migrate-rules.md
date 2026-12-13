@@ -34,20 +34,20 @@ La migración asume proyectos ESM. Las configuraciones compartidas se convierten
 
 `vp migrate` actualiza los objetos estáticos de `pack` en `vite.config.*` y los objetos exportados en `tsdown.config.*` para [tsdown 0.23](https://github.com/rolldown/tsdown/releases/tag/v0.23.0). Esto también se ejecuta en proyectos Vite+ existentes sin `--full`, incluidos los paquetes del espacio de trabajo. Se admiten arrays y objetos directos devueltos por callbacks de `defineConfig`. Las configuraciones JSON de tsdown reciben las mismas actualizaciones tras fusionarse en `vite.config.ts`.
 
-| Opción anterior                                                    | Opción actualizada                                                                             |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `bundle: false`                                                    | `unbundle: true`                                                                               |
-| `bundle: true`                                                     | Eliminada; el empaquetado (bundling) sigue siendo el valor por defecto                         |
-| `outExtension`                                                     | `outExtensions`                                                                                |
-| `publicDir`                                                        | `copy`                                                                                         |
-| `removeNodeProtocol: true`                                         | `nodeProtocol: 'strip'`                                                                        |
-| `injectStyle`                                                      | `css.inject`                                                                                   |
-| `inlineOnly` / `deps.onlyAllowBundle`                              | `deps.onlyBundle`                                                                              |
-| `noExternal`                                                       | `deps.alwaysBundle`                                                                            |
-| `skipNodeModulesBundle: true` / `deps.skipNodeModulesBundle: true` | `deps.neverBundle: true`                                                                       |
+| Opción anterior                                                    | Opción actualizada                                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `bundle: false`                                                    | `unbundle: true`                                                                                       |
+| `bundle: true`                                                     | Eliminada; el empaquetado (bundling) sigue siendo el valor por defecto                                 |
+| `outExtension`                                                     | `outExtensions`                                                                                        |
+| `publicDir`                                                        | `copy`                                                                                                 |
+| `removeNodeProtocol: true`                                         | `nodeProtocol: 'strip'`                                                                                |
+| `injectStyle`                                                      | `css.inject`                                                                                           |
+| `inlineOnly` / `deps.onlyAllowBundle`                              | `deps.onlyBundle`                                                                                      |
+| `noExternal`                                                       | `deps.alwaysBundle`                                                                                    |
+| `skipNodeModulesBundle: true` / `deps.skipNodeModulesBundle: true` | `deps.neverBundle: true`                                                                               |
 | `dts.tsgo` / `dts.oxc`                                             | Seleccionar con `dts.generator`; conservar objetos de opciones de generador y eliminar flags booleanos |
-| `dts.cjsReexport`                                                  | Eliminada; tsdown genera declaraciones CJS por separado                                          |
-| `--public-dir` en scripts de `tsdown` o `vp pack`                    | `--copy`                                                                                       |
+| `dts.cjsReexport`                                                  | Eliminada; tsdown genera declaraciones CJS por separado                                                |
+| `--public-dir` en scripts de `tsdown` o `vp pack`                  | `--copy`                                                                                               |
 
 La migración preserva los valores predeterminados anteriores estableciendo `deps.resolveDepSubpath` en `true` cuando esté ausente. Las comprobaciones de ATTW habilitadas reciben `profile: 'strict'` cuando no se ha definido ningún perfil. Los valores explícitos, incluido `false`, permanecen sin cambios.
 
@@ -63,11 +63,11 @@ La transformación no evalúa código de configuración. Los objetos con operado
 
 `vp migrate` mueve `env`, `untrackedEnv`, `input` y `output` del nivel superior de cada tarea al objeto [`cache`](/config/run#cache) de la tarea. Actualiza objetos estáticos `run.tasks` en `vite.config.*`. Esto también se ejecuta en proyectos Vite+ existentes sin `--full`, incluyendo paquetes del workspace.
 
-| Configuración previa de tarea | Configuración actualizada de tarea                     |
-| ----------------------------- | ------------------------------------------------------ |
-| Sin `cache`                   | Agrega `cache` con los ajustes movidos                  |
-| `cache: true`                 | Reemplaza `true` con los ajustes movidos                |
-| `cache: { ... }`              | Agrega los ajustes movidos al objeto existente          |
+| Configuración previa de tarea | Configuración actualizada de tarea             |
+| ----------------------------- | ---------------------------------------------- |
+| Sin `cache`                   | Agrega `cache` con los ajustes movidos         |
+| `cache: true`                 | Reemplaza `true` con los ajustes movidos       |
+| `cache: { ... }`              | Agrega los ajustes movidos al objeto existente |
 
 ```ts
 // Antes
@@ -107,13 +107,13 @@ La migración preserva la política de declaración del gestor de paquetes del p
 
 Qué le sucede a cada dependencia del toolchain, de un vistazo:
 
-| Dependencia | Qué sucede |
-| --- | --- |
-| `vite-plus` | Se agrega donde se migra el paquete; los rangos simples se vuelven a fijar al objetivo concreto, directamente o a través de un catálogo. |
-| `vite` | Las declaraciones existentes se mantienen y apuntan al alias del core. Bajo pnpm, se agrega como una dependencia de desarrollo directa donde sea necesario (ver [Vite y Sobrescrituras](#vite-y-sobrescrituras)). |
-| `vitest` | Se elimina en el caso común de modo Node porque `vite-plus` lo proporciona de forma transitiva. Se mantiene o se agrega solo cuando se [requiere directamente](#cuando-se-requiere-vitest-directamente). |
-| `@vitest/*` | Los paquetes del ecosistema instalados directamente se alinean con la versión de Vitest empaquetada (ver [Paquetes del Ecosistema de Vitest](#paquetes-del-ecosistema-de-vitest)). |
-| `@voidzero-dev/vite-plus-test` | Se elimina de todas partes: dependencias, sobrescrituras, resoluciones y alias de catálogo. Las importaciones se reescriben a la superficie actual de `vite-plus/test*`. |
+| Dependencia                    | Qué sucede                                                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite-plus`                    | Se agrega donde se migra el paquete; los rangos simples se vuelven a fijar al objetivo concreto, directamente o a través de un catálogo.                                                                          |
+| `vite`                         | Las declaraciones existentes se mantienen y apuntan al alias del core. Bajo pnpm, se agrega como una dependencia de desarrollo directa donde sea necesario (ver [Vite y Sobrescrituras](#vite-y-sobrescrituras)). |
+| `vitest`                       | Se elimina en el caso común de modo Node porque `vite-plus` lo proporciona de forma transitiva. Se mantiene o se agrega solo cuando se [requiere directamente](#cuando-se-requiere-vitest-directamente).          |
+| `@vitest/*`                    | Los paquetes del ecosistema instalados directamente se alinean con la versión de Vitest empaquetada (ver [Paquetes del Ecosistema de Vitest](#paquetes-del-ecosistema-de-vitest)).                                |
+| `@voidzero-dev/vite-plus-test` | Se elimina de todas partes: dependencias, sobrescrituras, resoluciones y alias de catálogo. Las importaciones se reescriben a la superficie actual de `vite-plus/test*`.                                          |
 
 ### Selección de Versión
 
@@ -229,20 +229,20 @@ La regla de lint `prefer-vite-plus-imports` sigue la misma excepción de Nuxt, p
 
 La migración reescribe los comandos proporcionados por el toolchain de Vite+ en los scripts de `package.json` mientras conserva sus argumentos:
 
-| Antes         | Después                                                      |
-| ------------- | ------------------------------------------------------------ |
-| `vite`        | `vp dev`, o el subcomando `vp` correspondiente               |
-| `vitest`      | `vp test`                                                    |
-| `oxlint`      | `vp lint`                                                    |
-| `oxfmt`       | `vp fmt`                                                     |
-| `tsdown`      | `vp pack`                                                    |
-| `lint-staged` | `vp staged`                                                  |
-| `eslint`      | `vp lint`, cuando se ejecuta su migración opcional           |
-| `prettier`    | `vp fmt`, cuando se ejecuta su migración opcional            |
-| `tsup`        | `vp pack`, cuando se ejecuta su migración opcional           |
-| `tsx`         | `vpx`, cuando se ejecuta su migración opcional               |
-| `oxnode`      | `vpx`, cuando se ejecuta su migración opcional               |
-| `ts-node`     | `vpx`, para comandos compatibles solo de transpilación       |
+| Antes         | Después                                                |
+| ------------- | ------------------------------------------------------ |
+| `vite`        | `vp dev`, o el subcomando `vp` correspondiente         |
+| `vitest`      | `vp test`                                              |
+| `oxlint`      | `vp lint`                                              |
+| `oxfmt`       | `vp fmt`                                               |
+| `tsdown`      | `vp pack`                                              |
+| `lint-staged` | `vp staged`                                            |
+| `eslint`      | `vp lint`, cuando se ejecuta su migración opcional     |
+| `prettier`    | `vp fmt`, cuando se ejecuta su migración opcional      |
+| `tsup`        | `vp pack`, cuando se ejecuta su migración opcional     |
+| `tsx`         | `vpx`, cuando se ejecuta su migración opcional         |
+| `oxnode`      | `vpx`, cuando se ejecuta su migración opcional         |
+| `ts-node`     | `vpx`, para comandos compatibles solo de transpilación |
 
 Para los comandos lanzados a través de `bunx`, la migración conserva `bunx` y su flag `--bun` (manteniendo el entorno de ejecución elegido por el usuario) y reescribe solo el comando gestionado. tsx es la excepción: `bunx tsx` se convierte en `vpx`, y `bunx --bun tsx` conserva tsx (consulta [tsx a `vpx`](#tsx-a-vpx)). Esto también funciona cuando `bunx` sigue a un delimitador de inicio de comando como `run` o `--`:
 
@@ -310,16 +310,16 @@ Las dependencias de desarrollo `@oxc-node/cli` y `@oxc-node/core` se eliminan ú
 
 La migración ofrece reemplazar los comandos compatibles de ts-node por `vpx` únicamente cuando la verificación de tipos está explícitamente deshabilitada. `ts-node` simple realiza verificación de tipos antes de la ejecución; `vpx` transpila TypeScript sin verificar tipos (consulta [Por qué no hay verificación de tipos en vpx](/guide/vpx#por-que-no-hay-comprobacion-de-tipos)). Para evitar omitir silenciosamente errores de tipo, la migración requiere `--transpile-only`, `-T`, `TS_NODE_TRANSPILE_ONLY=true`, o `transpileOnly: true` en el bloque `ts-node` de `tsconfig.json`.
 
-| Antes                                                                 | Después                                         |
-| --------------------------------------------------------------------- | ----------------------------------------------- |
-| `ts-node --transpile-only ./seed.ts`                                  | `vpx ./seed.ts`                                 |
-| `ts-node -T ./build.ts`                                               | `vpx ./build.ts`                                |
-| `ts-node -T --project tsconfig.build.json ./build.ts`                 | `vpx --tsconfig tsconfig.build.json ./build.ts` |
-| `ts-node -T -P tsconfig.build.json ./build.ts`                        | `vpx --tsconfig tsconfig.build.json ./build.ts` |
-| `ts-node -T --compiler-options '{"module":"commonjs"}' ./seed.ts`    | `vpx ./seed.ts`                                 |
-| `TS_NODE_TRANSPILE_ONLY=true ts-node ./seed.ts`                       | `vpx ./seed.ts`                                 |
-| `cross-env TS_NODE_TRANSPILE_ONLY=1 ts-node ./seed.ts`                | `cross-env vpx ./seed.ts`                       |
-| `pnpm exec ts-node -T ./seed.ts`                                      | `vpx ./seed.ts`                                 |
+| Antes                                                             | Después                                         |
+| ----------------------------------------------------------------- | ----------------------------------------------- |
+| `ts-node --transpile-only ./seed.ts`                              | `vpx ./seed.ts`                                 |
+| `ts-node -T ./build.ts`                                           | `vpx ./build.ts`                                |
+| `ts-node -T --project tsconfig.build.json ./build.ts`             | `vpx --tsconfig tsconfig.build.json ./build.ts` |
+| `ts-node -T -P tsconfig.build.json ./build.ts`                    | `vpx --tsconfig tsconfig.build.json ./build.ts` |
+| `ts-node -T --compiler-options '{"module":"commonjs"}' ./seed.ts` | `vpx ./seed.ts`                                 |
+| `TS_NODE_TRANSPILE_ONLY=true ts-node ./seed.ts`                   | `vpx ./seed.ts`                                 |
+| `cross-env TS_NODE_TRANSPILE_ONLY=1 ts-node ./seed.ts`            | `cross-env vpx ./seed.ts`                       |
+| `pnpm exec ts-node -T ./seed.ts`                                  | `vpx ./seed.ts`                                 |
 
 La migración maneja argumentos de Node.js precedidos por `--`, flags de ts-node y nombres de ejecutores de paquetes de forma consistente con otras reglas. Reemplaza la opción de proyecto de ts-node con `--tsconfig`. Las opciones del compilador serializadas inline se eliminan cuando solo configuran opciones de emisión que `vpx` no necesita; las opciones incompatibles impiden la migración. Las variables `TS_NODE_TRANSPILE_ONLY` se eliminan del comando migrado.
 
