@@ -100,6 +100,19 @@ El caché de Vite Task se basa en el contenido. Si dos tareas ejecutan el mismo 
 
 Con el caché habilitado, por ejemplo a través de `--cache` o [`run.cache.scripts: true`](/config/run#run-cache), ejecutar `check` primero significa que el paso `vp lint` en `release` será un acierto de caché instantáneo, ya que ambos ejecutan el mismo comando contra los mismos archivos.
 
+## Caché entre Ejecuciones de CI
+
+Vite+ ofrece dos opciones experimentales para reutilizar los resultados de tareas de `vp run` entre ejecuciones de CI:
+
+| | [Caché de GitHub Actions](/guide/github-actions-cache) | [Caché Remota](/guide/remote-caching) |
+| --- | --- | --- |
+| **Cómo transfiere** | Guarda y restaura toda la carpeta `node_modules/.vite/task-cache` una vez por job | Descarga y sube entradas de tareas individuales bajo demanda |
+| **Infraestructura** | Integrado en GitHub Actions (`actions/cache`) | Cloudflare Worker autohospedado (Workers + D1 + R2) o servidor HTTP personalizado |
+| **Proveedores de CI** | Solo GitHub Actions | Cualquier proveedor de CI (OIDC sin configuración en GitHub Actions; encabezados personalizados en otros) |
+| **Crecimiento y alcance** | El directorio crece con el tiempo; sujeto al límite de 10 GB del repo en GitHub y reglas de ramas | Retención por entrada, historial multientrada por clave y acceso compartido entre PRs/ramas |
+
+[Caché de GitHub Actions](/guide/github-actions-cache) se adapta a flujos de trabajo de GitHub Actions que no quieren un servicio externo, mientras que [Caché Remota](/guide/remote-caching) se adapta a cachés más grandes, jobs que ejecutan un subconjunto de tareas u otros proveedores de CI. Compartir entradas de caché remota con máquinas de desarrolladores aún no está soportado (en progreso).
+
 ## Comandos de Caché
 
 Usa `vp cache clean` cuando necesites borrar los resultados de las tareas almacenadas en caché:

@@ -42,7 +42,7 @@ Esta opción solo se puede establecer en el `vite.config.ts` de la raíz del wor
 
 ## `run.cache`
 
-- **Tipo:** `boolean | { scripts?: boolean, tasks?: boolean }`
+- **Tipo:** `boolean | { scripts?: boolean, tasks?: boolean, remote?: { url?: string, headers?: Record<string, string | undefined> } }`
 - **Por defecto:** `{ scripts: false, tasks: true }`
 
 Controla si los resultados de las tareas se almacenan en caché y se reproducen en ejecuciones posteriores.
@@ -53,6 +53,9 @@ export default defineConfig({
     cache: {
       scripts: true, // Cachear scripts de package.json (por defecto: false)
       tasks: true, // Cachear definiciones de tareas (por defecto: true)
+      remote: {
+        url: 'https://cache.example.com/projects/my-app',
+      },
     },
   },
 });
@@ -63,6 +66,64 @@ export default defineConfig({
 ::: warning
 Esta opción solo se puede establecer en el `vite.config.ts` de la raíz del espacio de trabajo. Establecerla en la configuración de un paquete provocará un error.
 :::
+
+### `run.cache.remote`
+
+- **Tipo:** `{ url?: string, headers?: Record<string, string | undefined> }`
+
+::: warning Experimental
+La caché remota es experimental y actualmente está pensada para compartir resultados de tareas entre ejecuciones de CI (compartir con máquinas de desarrolladores aún no está soportado). Las opciones de configuración, el comportamiento en tiempo de ejecución y las APIs HTTP están sujetos a cambios.
+:::
+
+Configura la [caché remota](/guide/remote-caching) para que `vp run` pueda compartir salidas de tareas en caché entre ejecuciones de CI.
+
+Cuando se configura un endpoint remoto (mediante `run.cache.remote.url` o `VP_REMOTE_CACHE_URL`), `vp run` usa el modo `read` por defecto (descarga aciertos de caché sin subir entradas). Habilita las subidas en CI de confianza con `VP_REMOTE_CACHE=read-write` o `--remote-cache read-write`, o desactiva la caché remota con `off`. Los errores de caché remota no son fatales; inspecciona los detalles con `vp run --last-details`.
+
+```ts [vite.config.ts]
+export default defineConfig({
+  run: {
+    cache: {
+      remote: {
+        url: 'https://cache.example.com/projects/my-app',
+        headers: {
+          'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+          'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
+        },
+      },
+    },
+  },
+});
+```
+
+### `run.cache.remote.url`
+
+- **Tipo:** `string`
+
+Endpoint HTTP o HTTPS de espacio de nombres para la caché remota (por ejemplo, `https://cache.example.com/projects/my-app`).
+
+Opcional si `VP_REMOTE_CACHE_URL` está definido en el entorno. Cuando ambos están definidos, `VP_REMOTE_CACHE_URL` sobrescribe a `run.cache.remote.url`.
+
+### `run.cache.remote.headers`
+
+- **Tipo:** `Record<string, string | undefined>`
+
+Encabezados HTTP adicionales enviados en todas las solicitudes de caché remota (tanto lecturas como escrituras). Las entradas con valores `undefined` se omiten, mientras que las cadenas vacías (`''`) se conservan.
+
+Nunca codifiques secretos directamente en `vite.config.ts`. Para las credenciales, pasa variables de entorno `VP_REMOTE_CACHE_HEADER_<NAME>` directamente, o lee `process.env` en `vite.config.ts` (las variables no definidas evalúan a `undefined` y se omiten automáticamente):
+
+```ts [vite.config.ts]
+headers: {
+  'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+  'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
+  Authorization: process.env.REMOTE_CACHE_TOKEN
+    ? `Bearer ${process.env.REMOTE_CACHE_TOKEN}`
+    : undefined,
+}
+```
+
+Los encabezados también pueden establecerse o sobrescribirse mediante variables de entorno `VP_REMOTE_CACHE_HEADER_<NAME>`, donde los guiones bajos se convierten en guiones (por ejemplo, `VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID` envía `CF-Access-Client-Id`). Los encabezados de entorno sobrescriben las entradas coincidentes en `run.cache.remote.headers`.
+
+Establecer un encabezado `Authorization` desactiva la autenticación automática OIDC de GitHub Actions. Establecer encabezados de transporte HTTP o de trama (como `Host`, `Content-Type`, `Content-Length` o `Transfer-Encoding`) falla con un error de configuración porque son administrados por el cliente HTTP.
 
 ## `run.tasks`
 
@@ -133,10 +194,12 @@ Consulta [Dependencias de Tareas](/guide/run#dependencias-de-tareas) para obtene
 
 ### `cache`
 
-- **Tipo:** `boolean`
+- **Tipo:** `boolean | { env?: string[], untrackedEnv?: string[], input?: Array<...>, output?: Array<...>, remote?: boolean }`
 - **Por defecto:** `true`
 
-Indica si se debe almacenar en caché la salida de esta tarea. Establécelo en `false` para tareas que nunca deberían almacenarse en caché, como los servidores de desarrollo:
+Indica si se debe almacenar en caché la salida de esta tarea. El almacenamiento en caché está habilitado con los ajustes por defecto cuando se omite `cache` o se establece en `true` o `{}`.
+
+Usa un objeto para configurar cómo se almacena en caché la tarea con [`cache.env`](#cache-env), [`cache.untrackedEnv`](#cache-untrackedenv), [`cache.input`](#cache-input), [`cache.output`](#cache-output) y [`cache.remote`](#cache-remote):
 
 ```ts [vite.config.ts]
 tasks: {
@@ -192,14 +255,9 @@ tasks: {
 
 No coloques una variable en `untrackedEnv` si su valor cambia el resultado de la tarea. Si una herramienta que informa a la caché cubre la variable a través del [rastreo automático](/guide/automatic-data-tracking#rastreo-cooperativo), déjala fuera tanto de `env` como de `untrackedEnv`.
 
-Vite Task incluye patrones no rastreados por defecto para variables del sistema y herramientas comunes. Los ejemplos incluyen:
+Las variables de entorno comunes del sistema, herramientas y `VP_*` se pasan sin rastrear por defecto. Consulta [`DEFAULT_UNTRACKED_ENV`](https://github.com/voidzero-dev/vite-task/blob/69ff9fcbde1bff9ec05b733dddcd86972cbc9eb9/crates/vt_graph/src/config/mod.rs#L469) y [`vp_untracked_env_vars`](https://github.com/voidzero-dev/vite-plus/blob/main/packages/cli/binding/src/cli/mod.rs#L270) para ver la lista completa.
 
-- **Sistema:** `HOME`, `USER`, `PATH`, `SHELL`, `LANG`, `TZ`, `TMP`, `TEMP`
-- **Node.js y gestores de paquetes:** `NODE_OPTIONS`, `NPM_CONFIG_STORE_DIR`, `PNPM_HOME`
-- **CI:** `CI`, `VERCEL_*`, `NEXT_*`, `GITHUB_*`, `RUNNER_*`, `ACTIONS_ID_TOKEN_REQUEST_URL`
-- **Windows:** `APPDATA`, `LOCALAPPDATA`, `SYSTEMROOT`, `USERPROFILE`
-- **Herramientas de desarrollo:** `VSCODE_*`, `JB_IDE_*`, `DOCKER_*`, `BUILDKIT_*`, `COMPOSE_*`, `PLAYWRIGHT_*`
-- **Tokens:** `*_TOKEN`, incluyendo `ACTIONS_ID_TOKEN_REQUEST_TOKEN`
+Los valores predeterminados no incluyen variables de plataforma, contenedor ni credenciales como `GITHUB_*`, `VERCEL_*`, `NEXT_*`, `DOCKER_*` o `*_TOKEN`. Agrega cada una que lea una tarea a `env` si su valor cambia el resultado de la tarea, o a `untrackedEnv` si no lo cambia.
 
 Las variables de color como `FORCE_COLOR`, `NO_COLOR`, `COLORTERM`, `TERM` y `TERM_PROGRAM` requieren una entrada explícita en `env` o `untrackedEnv`. Si `FORCE_COLOR` no aparece en la lista, Vite Task establece `FORCE_COLOR=1` para mantener los logs almacenados en caché a color. Los colores se eliminan al mostrarlos cuando la terminal no puede renderizarlos.
 
@@ -325,6 +383,26 @@ tasks: {
 ```
 
 A diferencia de `cache: false`, `output: []` todavía permite que Vite Task registre la huella digital de la tarea. En un acierto de caché, Vite Task omite el comando y reproduce su salida de terminal. Usa esto para cachés locales cuando los archivos de salida de la tarea ya están allí y no necesitan ser restaurados.
+
+### `cache.remote`
+
+- **Tipo:** `boolean`
+- **Por defecto:** `true`
+
+Indica si esta tarea participa en la [caché remota](/guide/remote-caching) experimental cuando hay una caché remota configurada.
+
+Establece `remote: false` para mantener una tarea almacenada en caché localmente sin leer ni escribir en la caché remota:
+
+```ts [vite.config.ts]
+tasks: {
+  'local-setup': {
+    command: 'node scripts/local-setup.mjs',
+    cache: {
+      remote: false,
+    },
+  },
+}
+```
 
 ### `cwd`
 

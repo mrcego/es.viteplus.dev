@@ -41,6 +41,24 @@ export default defineConfig({
 });
 ```
 
+## Archivos de Declaración
+
+Con `dts` habilitado, tsdown selecciona el generador de declaraciones. Utiliza el `typescript` del proyecto, u Oxc cuando el tsconfig habilita `isolatedDeclarations`.
+
+Si `typescript` no está instalado, `vp pack` genera declaraciones con el compilador `tsrs` que Vite+ incluye para el linting con conocimiento de tipos. Este soporte es experimental. `tsrs` lee opciones del compilador únicamente del archivo tsconfig, por lo que `dts.compilerOptions` y `dts.tsconfigRaw` requieren `typescript`.
+
+Para usar `tsrs` también cuando el proyecto instala `typescript`, establece el generador. `vp pack` entonces usa el `tsrs` que incluye Vite+ e imprime el mismo aviso experimental. Para usar otra instalación de `tsrs`, define `dts.tsrs.moduleUrl`. La advertencia experimental del plugin de declaraciones se mantiene.
+
+```ts [vite.config.ts]
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    dts: { generator: 'tsrs' },
+  },
+});
+```
+
 ## Ejecutables Independientes
 
 `vp pack` también puede construir ejecutables independientes a través de la [opción experimental `exe`](https://tsdown.dev/options/exe#executable) de tsdown.

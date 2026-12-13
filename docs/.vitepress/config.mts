@@ -33,6 +33,7 @@ const taskRunnerGuideItems = [
     link: '/guide/cache',
     items: [
       { text: 'Rastreo Automático de Datos', link: '/guide/automatic-data-tracking' },
+      { text: 'Caché Remota', link: '/guide/remote-caching' },
       { text: 'Caché de GitHub Actions', link: '/guide/github-actions-cache' },
     ],
   },

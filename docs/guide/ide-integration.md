@@ -142,15 +142,12 @@ También puedes configurar manualmente la configuración del IDE para que coinci
         "javascript.nodejs.core.library.configured.version": "24.18.0", // Reemplaza con tu versión de Node.js seleccionada
         "javascript.nodejs.core.library.typings.version": "24.13.3", // Reemplaza con la versión de @types/node que corresponda a tu runtime (u omítelo si no lo deseas)
         "javascript.preferred.runtime.type.id": "node",
-        "nodejs_interpreter_path": "$USER_HOME$/.local/share/vite-plus/bin/node",
         "nodejs_package_manager_path": "pnpm" // Reemplaza con tu gestor de paquetes preferido
       }
     }]]>
   </component>
 </project>
 ```
-
-Esta ruta asume una instalación Unix nueva usando los directorios XDG por defecto. En Windows, usa `%LOCALAPPDATA%\vite-plus\bin\node.exe`. Ejecuta `vp env current node` para verificar la versión de Node.js resuelta y la ruta del binario. Si usas un `VP_HOME` o directorios XDG personalizados, o una instalación anterior de Vite+, actualiza `nodejs_interpreter_path` a la ruta de tu shim de Node.js.
 
 ```xml [.idea/OxfmtSettings.xml]
 <?xml version="1.0" encoding="UTF-8"?>
