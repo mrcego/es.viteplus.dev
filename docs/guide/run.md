@@ -365,8 +365,8 @@ vp run --dry-run -r build
 
 `--json` imprime JSON en lugar de texto, para scripts y agentes:
 
-- `vp run --json`, sin tarea ni otras banderas, imprime cada paquete y tarea en el espacio de trabajo con los `dependsOn` de cada tarea resueltos, y no ejecuta nada. Consulta el [esquema del grafo de tareas](https://github.com/voidzero-dev/vite-task/blob/cb1ea8d214b26a0f3ca2b2ef3b6bc471b18ffacb/crates/vt/schemas/task-graph.json).
-- `vp run --dry-run --json build` imprime el plan para una ejecución: cada tarea que ejecutaría, las tareas que espera cada una, el comando de cada paso y si cada paso acertaría en la caché. Con una tarea, `--json` solo funciona junto con `--dry-run`. Consulta el [esquema del plan de ejecución](https://github.com/voidzero-dev/vite-task/blob/cb1ea8d214b26a0f3ca2b2ef3b6bc471b18ffacb/crates/vt/schemas/run-plan.json).
+- `vp run --json`, sin tarea ni otras banderas, imprime cada paquete y tarea en el espacio de trabajo con los `dependsOn` de cada tarea resueltos, y no ejecuta nada. Consulta el [esquema del grafo de tareas](https://github.com/voidzero-dev/vite-task/blob/69ff9fcbde1bff9ec05b733dddcd86972cbc9eb9/crates/vt/schemas/task-graph.json).
+- `vp run --dry-run --json build` imprime el plan para una ejecución: cada tarea que ejecutaría, las tareas que espera cada una, el comando de cada paso y si cada paso acertaría en la caché. Con una tarea, `--json` solo funciona junto con `--dry-run`. Consulta el [esquema del plan de ejecución](https://github.com/voidzero-dev/vite-task/blob/69ff9fcbde1bff9ec05b733dddcd86972cbc9eb9/crates/vt/schemas/run-plan.json).
 
 Añade `-v` o `-vv` para obtener más detalles:
 
@@ -374,6 +374,36 @@ Añade `-v` o `-vv` para obtener más detalles:
 - `-vv` con `--dry-run --json` añade `baseline.fingerprint` y `baseline.outputs` de cada paso: las entradas que registró su ejecución en caché y las salidas que restauraría un acierto.
 
 Coloca estas banderas antes del nombre de la tarea. Cualquier argumento posterior al nombre de la tarea se pasa directamente a la tarea.
+
+## Inspeccionar Tareas en DevTools
+
+[Vite DevTools](https://devtools.vite.dev/vite-task/) muestra el grafo de tareas, el plan de ejecución de cada tarea y el motivo de cada fallo de caché. Construye el plan con `vp run --dry-run --json`, por lo que no necesitas un servidor de desarrollo de Vite.
+
+Instala los paquetes de DevTools en tu proyecto:
+
+```bash
+vp add -D @vitejs/devtools @vitejs/devtools-vite-task
+```
+
+Luego inicia DevTools:
+
+```bash
+vp exec vite-devtools
+```
+
+```
+⬢ Vite DevTools started at http://localhost:9999
+```
+
+Abre la URL y selecciona **Vite Task** en el dock.
+
+::: tip
+Agrega [`@vitejs/devtools-oxc`](https://devtools.vite.dev/oxc/) para inspeccionar los resultados de `vp lint` y `vp fmt` en el mismo DevTools.
+:::
+
+::: info
+Instala los paquetes como dependencias de tu proyecto. DevTools carga las integraciones desde el `node_modules` del proyecto y ejecuta el `vp` local del proyecto, por lo que `vp dlx` no puede encontrar `@vitejs/devtools-vite-task`. Usa la misma versión para todos los paquetes `@vitejs/devtools*`.
+:::
 
 ## Concurrencia
 

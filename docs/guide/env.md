@@ -109,7 +109,7 @@ La CLI global admite completado con Tab en Bash, Zsh, Fish, Nushell y PowerShell
 - `vp env use` activa el entorno completo del proyecto. Las especificaciones explícitas sobrescriben los componentes seleccionados; `--unset` borra ambos a menos que se acote.
 - `vp env install` instala el entorno resuelto completo, un componente seleccionado o especificaciones explícitas.
 - `vp env uninstall` elimina la versión de Node.js resuelta a partir de una versión o selector explícito, como `22` o `lts`. Los gestores de paquetes requieren una versión exacta calificada, como `pnpm@10.18.0`.
-- `vp env clean` elimina los runtimes de Node.js no utilizados y todos los gestores de paquetes descargados.
+- `vp env clean` elimina los runtimes de Node.js no utilizados y todos los gestores de paquetes descargados. Limpiar Node.js también elimina las descargas parciales dejadas por instalaciones interrumpidas.
 - `vp env exec` ejecuta un comando con una versión específica de Node.js o del gestor de paquetes.
 - `vp node` utiliza el entorno de ejecución de Node.js resuelto y expone la ruta del gestor de paquetes seleccionado a los procesos secundarios. Ejecuta Node.js tal cual, por lo que los archivos TypeScript solo reciben el stripping de tipos de Node.js; [`vpx <archivo>`](/guide/vpx#ejecutar-scripts) los ejecuta en el mismo entorno de ejecución con soporte completo de TypeScript.
 

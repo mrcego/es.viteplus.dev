@@ -59,6 +59,48 @@ Cuando `external` acompaña a cualquiera de las formas de `skipNodeModulesBundle
 
 La transformación no evalúa código de configuración. Los objetos con operadores spread, claves calculadas o duplicadas, y opciones antiguas y nuevas en conflicto requieren revisión manual. Los selectores booleanos dinámicos permanecen sin cambios. Las opciones no relacionadas de Vite y plugins se mantienen intactas. Ejecuta `vp pack` después de la migración para comprobar el resultado. Los requisitos de Node.js, la resolución de módulos de TypeScript y los valores de retorno programáticos de `build()` requieren una revisión independiente.
 
+### Compilaciones de declaraciones con TypeScript Go
+
+Si un paquete usa TypeScript 5 o 6 y selecciona `@typescript/native-preview` para la compilación de declaraciones, ejecuta `vp migrate` cuando actualices Vite+. La migración reconoce `pack.dts.generator: 'tsgo'` y la sintaxis anterior `dts.tsgo: true`. Instala TypeScript 7.1 o posterior en el paquete que suministra el compilador y elimina la dependencia de vista previa cuando no encuentra otro uso. Vite+ selecciona el lanzamiento estable que admite su plugin de declaraciones empaquetado, o una versión beta o candidato a lanzamiento hasta que exista ese lanzamiento estable. El informe de migración muestra la versión instalada. Los paquetes que comparten ese compilador también obtienen el nuevo comando `tsc`. Los proyectos que ya compilan declaraciones con `typescript@7.0` pueden seguir usándolo.
+
+La migración conserva TypeScript 6 o anterior cuando algo necesita la API clásica de TypeScript. Esto aplica a un paquete que importa esa API, un paquete o dependencia directa cuyo rango de pares de `typescript` excluye la nueva versión, y una configuración que selecciona `generator: 'tsc'` con el mismo compilador. Entonces, la migración cambia `generator: 'tsgo'` a `generator: 'tsc'`, lo que compila declaraciones con el compilador existente, e informa el cambio. Cuando otro paquete ya compila la misma configuración con TypeScript 7, que no puede ejecutar `tsc`, la migración mantiene intactos la configuración y `@typescript/native-preview` e informa el conflicto. Para usar `tsgo` más adelante, actualiza `typescript` a 7.1 o posterior y vuelve a seleccionar `generator: 'tsgo'`.
+
+La migración informa estas configuraciones para revisión: una configuración con selección dinámica de compilador o un `tsgo.path` personalizado, y una función de configuración con sentencias distintas de declaraciones de variables y un único `return` final. Después de declaraciones de variables, una llamada devuelta a `defineConfig` cuenta como el helper de configuración únicamente cuando el archivo importa `defineConfig` desde `vite-plus`, `vite`, `vitest/config`, `vite-plus/pack` o `tsdown`, y ninguna declaración local la reemplaza. De lo contrario, la migración informa la configuración para revisión. En TypeScript 7.1, `tsgo.path` identifica el ejecutable del servidor de API. La migración no cambia el compilador de una configuración que informa para revisión, y también informa cada otra configuración que carga el mismo compilador. Cuando otro paquete compila esa configuración con TypeScript 7, después de una actualización o ya antes de la migración, el informe solicita TypeScript 7.1 para el compilador revisado y mantiene `generator: 'tsgo'`. Cuando las declaraciones usan source maps, establece `compilerOptions.declarationMap: true` en el tsconfig. Con TypeScript 7, `vp pack` lo necesita para escribir mapas de declaraciones que apunten a los archivos fuente de TypeScript. [Notas de migración upstream](https://github.com/rolldown/tsdown/releases/tag/v0.23.5)
+
+#### Sin `vp migrate`
+
+Si actualizas Vite+ sin `vp migrate`, `vp pack` se detiene con un error como el siguiente para un paquete que aún usa `@typescript/native-preview`:
+
+```
+The selected TypeScript version does not support tsgo. Install `typescript@7.1.0-beta` or newer, or set `tsgo.moduleUrl` to a compatible version.
+```
+
+Realiza los mismos cambios que la migración:
+
+1. En la configuración de pack, reemplaza `dts.tsgo: true` por `dts.generator: 'tsgo'`.
+2. Encuentra el `typescript` que carga `vp pack`. Es el que se resuelve desde el `@voidzero-dev/vite-plus-core` instalado. Normalmente pertenece a la raíz del workspace. Con pnpm, un paquete que declara su propio `vite-plus` y `typescript` carga su propio compilador.
+3. Si nada necesita la API clásica de TypeScript, actualiza `typescript` en ese paquete a 7.1 o posterior y mantén `generator: 'tsgo'`.
+4. Si código que importa `typescript`, una herramienta como `knip` o TypeDoc, o un rango de pares de biblioteca necesita TypeScript 6 o anterior, conserva esa versión y cambia `generator: 'tsgo'` a `generator: 'tsc'`.
+5. Elimina `@typescript/native-preview` cuando ningún script ejecute `tsgo` y ningún código importe el paquete.
+6. Cuando las declaraciones usan source maps con `generator: 'tsgo'`, establece `compilerOptions.declarationMap: true` en el tsconfig.
+
+Para mantener TypeScript 6 y aun así compilar declaraciones con `tsgo`, instala TypeScript 7.1 o posterior bajo un segundo nombre de paquete, por ejemplo `typescript-next` como alias `npm:typescript`. Luego apunta `pack.dts.tsgo.moduleUrl` hacia él:
+
+```ts [vite.config.ts]
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    dts: {
+      generator: 'tsgo',
+      tsgo: { moduleUrl: import.meta.resolve('typescript-next') },
+    },
+  },
+});
+```
+
+Ambos paquetes instalan un ejecutable `tsc`, y el gestor de paquetes puede enlazar el de `typescript-next`. Los scripts `tsc` existentes entonces ejecutan TypeScript 7. Para mantener el compilador clásico en scripts, ejecútalo por ruta en el paquete que declara `typescript`, por ejemplo `node ./node_modules/typescript/bin/tsc --noEmit`.
+
 ## Configuración de Caché de Tareas
 
 `vp migrate` mueve `env`, `untrackedEnv`, `input` y `output` del nivel superior de cada tarea al objeto [`cache`](/config/run#cache) de la tarea. Actualiza objetos estáticos `run.tasks` en `vite.config.*`. Esto también se ejecuta en proyectos Vite+ existentes sin `--full`, incluyendo paquetes del workspace.
@@ -115,6 +157,10 @@ Qué le sucede a cada dependencia del toolchain, de un vistazo:
 | `@vitest/*`                    | Los paquetes del ecosistema instalados directamente se alinean con la versión de Vitest empaquetada (ver [Paquetes del Ecosistema de Vitest](#paquetes-del-ecosistema-de-vitest)).                                |
 | `@voidzero-dev/vite-plus-test` | Se elimina de todas partes: dependencias, sobrescrituras, resoluciones y alias de catálogo. Las importaciones se reescriben a la superficie actual de `vite-plus/test*`.                                          |
 
+Vite+ empaqueta Oxlint, Oxfmt, tsdown, `@vitest/browser` y `@vitest/browser-preview`, por lo que la migración elimina sus entradas en `devDependencies`. Un paquete que también liste uno de ellos en `dependencies`, `optionalDependencies` o `peerDependencies` conserva cada declaración de este, incluida la copia de desarrollo. Dicho paquete publica o ejecuta la herramienta, y es posible que sus consumidores no usen Vite+. Un plugin de tsdown, por ejemplo, conserva `tsdown` como dependencia par y como la devDependency contra la que realiza pruebas. Sus importaciones de `tsdown` también permanecen intactas en lugar de moverse a `vite-plus/pack`. La migración también conserva las entradas de catálogo para estas declaraciones, de modo que una referencia `catalog:` conservada siga resolviéndose.
+
+La misma regla aplica a las herramientas que reemplaza la migración: ESLint y sus plugins, Prettier y `prettier-plugin-*`, lint-staged, tsup, tsx, oxnode y ts-node. Un paquete que conserva tsup también conserva su configuración y scripts de tsup, porque la migración no ejecuta `tsdown-migrate` allí.
+
 ### Selección de Versión
 
 - `vite-plus` se fija a la versión concreta de la CLI que ejecuta la migración, nunca al tag de distribución `latest`.
@@ -125,7 +171,13 @@ Qué le sucede a cada dependencia del toolchain, de un vistazo:
 
 ### Vite y Sobrescrituras (Overrides)
 
-Las sobrescrituras del gestor de paquetes no crean relaciones de dependencia por sí mismas. Bajo pnpm, un paquete que enumera `vite-plus` en `dependencies` o `devDependencies` pero no tiene una entrada `vite` en ningún lugar (`dependencies`, `devDependencies`, `optionalDependencies` o `peerDependencies`) hace que pnpm instale automáticamente la versión upstream de Vite para satisfacer la peer dependency de `vite` requerida por Vitest, lo que divide el proyecto en instancias independientes de Vite+, Vite y Vitest. Para evitar esto, `vp migrate` agrega la entrada `vite` faltante a las `devDependencies` de cada uno de estos paquetes; luego, la sobrescritura del workspace la redirige al core de Vite+.
+Puedes usar `vite-plus` en un paquete de pnpm sin declarar `vite`. El paquete `vite-plus` incluye una dependencia `vite` con alias hacia su core, la cual proporciona el par requerido de Vitest. La migración conserva la sobrescritura del workspace para otros consumidores de Vite, pero no agrega `vite` a un paquete únicamente porque utilice `vite-plus`.
+
+Cuando un paquete instala directamente `vitest` administrado por Vite+, pnpm 11.18.0 y posterior aplican la sobrescritura del workspace al par Vite autoinstalado de Vitest. En versiones anteriores de pnpm, la migración agrega el alias del core a `devDependencies.vite` si el paquete no tiene ninguna declaración de `vite`. Esto permite que plugins como `@cloudflare/vitest-plugin` registren pruebas con el mismo ejecutor de Vitest que usa `vp test`.
+
+La migración usa la versión resuelta de pnpm cuando está disponible. De lo contrario, usa la misma solución alternativa si el rango declarado permite una versión anterior o la versión es desconocida. Si una migración posterior elimina `vitest`, puedes eliminar `vite` manualmente una vez que el paquete deje de usarlo.
+
+La migración conserva el rango público `peerDependencies.vite` del paquete. Si esta es la única declaración de Vite del paquete, pnpm 8 y 9 pueden dejar a Vitest sin su par Vite cuando `auto-install-peers=false`. Con la instalación automática de pares habilitada, pnpm 8 puede instalar Vite de upstream. En cualquier caso, agrega el alias del core de Vite+ del workspace a `devDependencies.vite` del paquete y conserva su rango público de pares.
 
 Reglas relacionadas:
 
@@ -213,7 +265,7 @@ La migración deja tres formas intactas:
 - Importaciones por defecto y de espacio de nombres (namespace) de `oxlint`. Al no nombrar una exportación específica, la migración no puede distinguir entre ambas superficies.
 - Importaciones simples con efectos secundarios de `oxlint`, por la misma razón.
 
-La migración también omite un paquete que declara `oxlint` o `@oxlint/plugins` en `dependencies` o `peerDependencies`, o `@oxlint/plugins` en `optionalDependencies`. Estas dependencias pueden suministrar un plugin de Oxlint publicado cuyos consumidores podrían no ejecutar Vite+.
+La migración también omite un paquete que declara `oxlint` o `@oxlint/plugins` en `dependencies`, `optionalDependencies` o `peerDependencies`. Estas dependencias pueden suministrar un plugin de Oxlint publicado cuyos consumidores podrían no ejecutar Vite+.
 
 La limpieza conserva una dependencia de desarrollo de `@oxlint/plugins` cuando el código fuente, los alias de importación de paquetes o los plugins construidos aún hacen referencia a ella. Esto incluye la salida ignorada en directorios como `dist`, `build` y `out`.
 
@@ -363,7 +415,7 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 - La migración no agrega `vite` a `peerDependencyRules.allowAny` ni a `peerDependencyRules.allowedVersions`.
 - La migración elimina `vite` de `allowAny` y elimina `allowedVersions.vite` cuando su valor es `'*'`, incluso cuando tú escribiste la entrada. Esas entradas aceptaban el alias del core `1.x`. Otro rango de `allowedVersions.vite`, como `'7 || 8'`, se conserva. La migración elimina un campo, o `peerDependencyRules`, cuando no queda ninguna entrada. Las demás entradas se conservan. El resumen de la migración indica la regla eliminada.
 - Para una compilación de vista previa (`0.0.0-commit.<sha>`) o un core preliminar de Vite+ (como `8.4.0-vp.0`), la migración sigue escribiendo la regla `vite`. Los gestores de paquetes no aceptan estas versiones para rangos como `^8.0.0`.
-- En pnpm anterior a 10.2.0, la migración también sigue escribiendo la regla `vite`. Estas versiones aplican la sobrescritura del alias `vite@*` a los rangos de pares, por lo que cada par de `vite` falla contra el core sin la regla.
+- En pnpm anterior a 10.2.0, la migración también sigue escribiendo la regla `vite` porque estas versiones aplican la sobrescritura del alias `vite@*` a los rangos de pares. pnpm 10.0 y 10.1 pueden rechazar la especificación de par `npm:` resultante con `ERR_PNPM_INVALID_PEER_DEPENDENCY_SPECIFICATION` antes de que las reglas de pares surtan efecto. Actualiza a [pnpm 10.2.0](https://github.com/pnpm/pnpm/releases/tag/v10.2.0) o posterior para usar el alias.
 - Después de la migración, un plugin cuyo rango de pares de `vite` excluye el Vite empaquetado (por ejemplo `^7.0.0`) produce una advertencia de pares. Con `strictPeerDependencies`, la instalación falla. Actualiza el plugin, o amplía el rango de pares solo para ese plugin:
   - pnpm 12.17.0 y posterior: agrega la sobrescritura `'vite-plugin-foo>vite:peer': '*'`. pnpm declaró obsoleto `peerDependencyRules` en esta versión.
   - Versiones anteriores de pnpm: agrega la regla `allowedVersions: { 'vite-plugin-foo>vite': '*' }`.
@@ -372,8 +424,7 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 
 **Otras reglas.**
 
-- Si `pnpm-workspace.yaml` habilita `trustPolicy: no-downgrade`, la migración agrega una excepción a `trustPolicyExclude` para la versión exacta de `tsrs` empaquetada con Vite+. Esto maneja la clasificación de confianza de pnpm para el lanzamiento inicial por etapas ([issue original](https://github.com/oxc-project/tsrs/issues/945)). Las excepciones existentes se conservan. Otros paquetes y otras versiones de `tsrs` siguen sujetos a la política. Ejecuta `vp migrate` si esta política bloquea una actualización.
-- Cada paquete que declara `vite-plus` también obtiene una dependencia de desarrollo directa de `vite` (ver [Vite y Sobrescrituras](#vite-y-sobrescrituras)).
+- Los paquetes sin una declaración de `vite` conservan esa estructura a menos que su versión de pnpm necesite un par directo de Vite para Vitest administrado por Vite+. Consulta [Vite y Sobrescrituras](#vite-y-sobrescrituras).
 - Se conservan las sobrescrituras no relacionadas con formas de selectores y con valores de objeto.
 
 ### npm

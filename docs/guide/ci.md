@@ -64,7 +64,7 @@ La Action de GitHub configura Vite+, la versión de Node.js requerida y el gesto
 `setup-vp` ejecuta `vp install` por defecto. Si estableces `run-install: false`, asegúrate de agregar un paso `vp install` antes de ejecutar otros comandos. Con `cache: true`, `setup-vp` gestiona el almacenamiento en caché de dependencias por ti de forma automática.
 
 ::: tip CONSEJO
-`setup-vp` almacena en caché los datos del gestor de paquetes. Para reutilizar los resultados de Vite Task en diferentes ejecuciones de CI, añade una caché de GitHub Actions separada para Vite Task (consulta [Caché de GitHub Actions para Vite Task](/guide/github-actions-cache)).
+`setup-vp` almacena en caché los datos del gestor de paquetes. Para reutilizar los resultados de Vite Task en diferentes ejecuciones de CI, consulta [Caché de GitHub Actions](/guide/github-actions-cache) o [Caché Remota](/guide/remote-caching).
 :::
 
 ## GitLab CI/CD
