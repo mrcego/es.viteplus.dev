@@ -18,13 +18,26 @@ Si ya utilizas Vite+, sigue los [pasos de migración](#switch-an-existing-instal
 
 ## Primer uso {#first-use}
 
-En el primer uso, `vp` instala sus dependencias de CLI coincidentes y configura tu terminal y preferencias de gestión de herramientas. Este paso necesita acceso a las descargas de Node.js y a tu registro de npm.
-La configuración utiliza las versiones fijadas de Node.js y pnpm del release, incluso si decides preferir las herramientas del sistema. Un [`VP_SETUP_NODE_VERSION`](/guide/global-cli#vp-setup-node-version) compatible puede anular el runtime de instalación sin cambiar la selección de Node.js para tus proyectos.
+En el primer uso, `vp` normalmente instala sus dependencias de CLI coincidentes y configura tu terminal y preferencias de gestión de herramientas. La configuración necesita acceso a tu registro de npm y puede necesitar descargar Node.js.
 `vp` almacena las dependencias en `<DATA>/cli-packages/<version>/<platform>`.
 `<DATA>` proviene de la [configuración de directorios de Vite+](/guide/global-cli#variables-de-instalacion).
 
+Si ya tienes Node.js en `PATH`, puedes seleccionarlo antes de instalar las dependencias de la CLI.
+
+```bash
+vp env off node
+vp --version
+vp --help
+```
+
+`vp env off node` guarda tu preferencia localmente. En el modo primero el sistema, `vp --version` y `vp -V` omiten la configuración e informan la versión de Node.js del sistema o `Not found`. Ejecutar `vp --help` inicia la instalación de dependencias.
+
+`vp env on` y `vp env off` omiten el mensaje de gestión. Si especificas una herramienta, las demás conservan sus ajustes guardados. En el primer uso, Vite+ comprueba `PATH` para cada herramienta sin una preferencia explícita. Prefiere las herramientas del sistema cuando están disponibles y gestiona el resto.
+
+La configuración ejecuta el pnpm fijado del lanzamiento. En el modo primero el sistema, usa el Node.js del sistema si esa versión es compatible tanto con la CLI como con pnpm. De lo contrario, usa el Node.js fijado del lanzamiento. Un [`VP_SETUP_NODE_VERSION`](/guide/global-cli#vp-setup-node-version) explícito tiene prioridad.
+
 Abre una nueva terminal después de la configuración para que los shims estén disponibles en el `PATH`. Las invocaciones posteriores reutilizan la configuración completada.
-Usa [`vp env on` y `vp env off`](/guide/env) para cambiar qué herramientas gestiona `vp`.
+Usa [`vp env on` y `vp env off`](/guide/env) para cambiar qué herramientas gestiona `vp`, incluso si la instalación de dependencias falló.
 
 ## Registro personalizado de npm {#custom-npm-registry}
 

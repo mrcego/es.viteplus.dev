@@ -41,6 +41,42 @@ export default defineConfig({
 });
 ```
 
+### Plugins {#plugins}
+
+Agrega [plugins de tsdown](https://tsdown.dev/advanced/plugins#how-to-use-plugins) a `pack.plugins` en `vite.config.ts`. Para usar también el arreglo `plugins` de nivel superior que utilizan `vp dev` y `vp build`, ejecuta `vp pack --from-vite`.
+
+```ts [vite.config.ts]
+import SomePlugin from 'some-plugin';
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    plugins: [SomePlugin()],
+  },
+});
+```
+
+Para diferir la configuración de plugins, usa [`lazyPlugins`](./troubleshooting.md#carga-lenta-de-configuracion-causada-por-plugins-pesados) en `pack.plugins`. Por ejemplo, `plugins: lazyPlugins(() => [SomePlugin()])` crea el plugin cuando tsdown carga los plugins de pack. Esto funciona con o sin `--from-vite`.
+
+::: details Cuándo usar un getter
+Con el arreglo anterior, `SomePlugin()` se ejecuta cada vez que un comando carga `vite.config.ts`. Si realiza trabajo costoso durante la configuración, como escanear archivos, usa un getter para diferir ese trabajo hasta que algo lea `pack.plugins`. Esto permite que comandos como `vp lint` carguen la configuración sin crear el plugin.
+
+```ts [vite.config.ts]
+import SomePlugin from 'some-plugin';
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    get plugins() {
+      return [SomePlugin()];
+    },
+  },
+});
+```
+
+La importación estática sigue cargándose con la configuración. Cada lectura de `pack.plugins` llama a `SomePlugin()` nuevamente. Si usas `mergeConfig` para combinar dos bloques `pack`, la fusión puede activar la configuración de forma anticipada.
+:::
+
 ## Archivos de Declaración
 
 Con `dts` habilitado, tsdown selecciona el generador de declaraciones. Utiliza el `typescript` del proyecto, u Oxc cuando el tsconfig habilita `isolatedDeclarations`.
@@ -85,4 +121,21 @@ Consulta la [documentación oficial de ejecutables de tsdown](https://tsdown.dev
 ## Empaquetado de CSS
 
 `vp pack` puede transformar y empaquetar CSS (incluyendo CSS Modules y optimizaciones de [Lightning CSS](https://lightningcss.dev/)) para tus puntos de entrada. Este soporte está integrado en Vite+, por lo que no necesitas instalar `@tsdown/css` o `lightningcss` por separado; funciona de inmediato.
+
+## Importaciones de Assets
+
+`vp pack` no maneja consultas de importación de assets de Vite como `?raw` y `?url`, por lo que una importación como `./icon.svg?raw` falla al compilarse. Las importaciones CSS `?inline` funcionan a través del soporte integrado de CSS.
+
+Para importar un archivo como cadena de texto, agrega [`unplugin-raw`](https://github.com/unplugin/unplugin-raw) a [`pack.plugins`](#plugins):
+
+```ts [vite.config.ts]
+import Raw from 'unplugin-raw/rolldown';
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  pack: {
+    plugins: [Raw()],
+  },
+});
+```
 

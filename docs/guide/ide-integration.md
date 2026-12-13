@@ -9,7 +9,7 @@ Para la mejor experiencia en VS Code con Vite+, instala el [Vite Plus Extension 
 - `Oxc` para formateo y linting a través de `vp check`
 - `Vitest` para la ejecución de pruebas a través de `vp test`
 
-Cuando creas o migras un proyecto, Vite+ te pregunta si quieres que se escriba la configuración del editor para VS Code. `vp create` además establece `npm.scriptRunner` a `vp` para que el Panel de Scripts de NPM de VS Code ejecute los scripts a través del ejecutor de tareas de Vite+. Para proyectos migrados o existentes, puedes añadir esta configuración manualmente (ver más abajo).
+Cuando creas o migras un proyecto, Vite+ te pregunta si quieres que se escriba la configuración del editor para VS Code.
 
 También puedes configurar manualmente el archivo de VS Code:
 
@@ -37,15 +37,13 @@ También puedes configurar manualmente el archivo de VS Code:
 
 Esto le da al proyecto un formateador predeterminado compartido y habilita las acciones de corrección de Oxc al guardar. Los bloques de sobreescritura por lenguaje (`[javascript]`, `[typescript]`, etc.) son necesarios porque VS Code prioriza las configuraciones `[language]` a nivel de usuario sobre el `editor.defaultFormatter` a nivel de workspace — sin ellos, una configuración global de Prettier tomaría el control silenciosamente. Establecer `oxc.fmt.configPath` a `./vite.config.ts` mantiene el formateo al guardar del editor alineado con el bloque `fmt` de tu configuración de Vite+. Vite+ usa `formatOnSaveMode: "file"` porque Oxfmt no soporta el formateo parcial.
 
-Para permitir que el Panel de Scripts de NPM de VS Code ejecute scripts a través de `vp`, añade lo siguiente a tu `.vscode/settings.json`:
+Si `vp` está en tu PATH y quieres que el Panel de Scripts de NPM de VS Code use `vp run`, establece el ejecutor de scripts en tus ajustes de VS Code o en el `.vscode/settings.json` del proyecto:
 
 ```json [.vscode/settings.json]
 {
   "npm.scriptRunner": "vp"
 }
 ```
-
-Esto se incluye automáticamente con `vp create` pero no con `vp migrate`, ya que los proyectos existentes pueden tener miembros del equipo que no tienen `vp` instalado localmente.
 
 ## Zed
 

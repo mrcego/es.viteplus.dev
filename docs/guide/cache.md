@@ -66,7 +66,7 @@ tasks: {
 
 ## Variables de Entorno
 
-Por defecto, las tareas se ejecutan en un entorno limpio. Solo se pasan un pequeño conjunto de variables comunes, como `PATH`, `HOME` y `CI`. Otras variables de entorno no son visibles para la tarea ni se incluyen en la huella digital del caché.
+Cuando el caché está habilitado, las tareas y los scripts de `package.json` se ejecutan en un entorno limpio. Solo se pasa un pequeño conjunto de variables comunes, como `PATH`, `HOME` y `CI`. Otras variables de entorno no son visibles para la tarea ni se incluyen en la huella digital del caché. Las tareas y scripts con el caché deshabilitado, por ejemplo mediante `--no-cache`, reciben el entorno completo.
 
 Para añadir una variable de entorno a la clave del caché, añádela a [`cache.env`](/config/run#cache-env). Cambiar su valor invalidará entonces el caché:
 
@@ -83,6 +83,8 @@ tasks: {
 
 Para pasar una variable a la tarea **sin** afectar al comportamiento del caché, usa [`cache.untrackedEnv`](/config/run#cache-untrackedenv). Esto es útil para variables como `CI` o `GITHUB_ACTIONS` que deben estar disponibles en la tarea, pero que generalmente no afectan al comportamiento del caché.
 
+Los scripts de `package.json` no pueden definir `cache.env` ni `cache.untrackedEnv`. Las herramientas que usan [rastreo cooperativo](/guide/automatic-data-tracking#rastreo-cooperativo), como `vp build`, siguen rastreando las variables que informan, por lo que un script `vp build` en caché no necesita una tarea. Si el comando de un script en caché debe heredar otras variables directamente, mueve el comando de `package.json` a una [tarea](/config/run#run-tasks) con un `command` explícito. Los nombres de tareas y los nombres de scripts no pueden superponerse.
+
 Consulta [Configuración de Ejecución](/config/run#env) para obtener detalles sobre patrones de comodines y la lista completa de variables que se pasan automáticamente.
 
 ## Compartir Caché
@@ -93,12 +95,21 @@ El caché de Vite Task se basa en el contenido. Si dos tareas ejecutan el mismo 
 {
   "scripts": {
     "check": "vp lint && vp build",
-    "release": "vp lint && deploy-script"
+    "release": "vp lint && vp run deploy"
   }
 }
 ```
 
-Con el caché habilitado, por ejemplo a través de `--cache` o [`run.cache.scripts: true`](/config/run#run-cache), ejecutar `check` primero significa que el paso `vp lint` en `release` será un acierto de caché instantáneo, ya que ambos ejecutan el mismo comando contra los mismos archivos.
+```ts [vite.config.ts]
+tasks: {
+  deploy: {
+    command: 'deploy-script',
+    cache: false,
+  },
+}
+```
+
+Con el caché habilitado, por ejemplo a través de `--cache` o [`run.cache.scripts: true`](/config/run#run-cache), ejecutar `check` primero significa que el paso `vp lint` en `release` será un acierto de caché instantáneo, ya que ambos ejecutan el mismo comando contra los mismos archivos. La tarea `deploy` establece `cache: false`, por lo que se ejecuta cada vez.
 
 ## Caché entre Ejecuciones de CI
 

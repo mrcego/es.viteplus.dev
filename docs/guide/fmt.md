@@ -1,6 +1,6 @@
 # Formato
 
-`vp fmt` formatea el código con Oxfmt.
+`vp fmt` y `vp check` utilizan la versión de Oxfmt que incluye Vite+. Instalar `oxfmt` por separado en tu proyecto no cambia esa versión.
 
 ## Vista General
 

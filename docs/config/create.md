@@ -45,7 +45,7 @@ Cada entrada tiene:
 | --- | --- | --- |
 | `name` | sí | Identificador mostrado en el selector y aceptado como `vp create <name>`. Debe ser único dentro del array. El prefijo `vite:` está reservado para plantillas integradas. |
 | `description` | sí | Descripción de una línea mostrada en el selector. |
-| `template` | sí | Nombre de un paquete del workspace, una ruta relativa `./path` al directorio de un paquete local (resuelta de forma relativa a la raíz del workspace), una plantilla integrada `vite:*`, una URL de GitHub o un nombre de paquete de npm completo (por ejemplo, `create-foo`). Se ejecuta tal cual (sin expandirse mediante atajos). |
+| `template` | sí | Nombre de un paquete del workspace, una ruta relativa `./path` al directorio de un paquete local (resuelta de forma relativa a la raíz del workspace), una plantilla integrada `vite:*`, un repositorio de GitHub o GitLab, o un nombre de paquete de npm completo (por ejemplo, `create-foo`). Se ejecuta tal cual (sin expandirse mediante atajos). |
 
 `create.templates` es la fuente de verdad para las plantillas locales: solo las entradas enumeradas aquí aparecen en el selector. Vite+ no infiere plantillas a partir de palabras clave de package.json. Una entrada de `create.templates` cuya `template` no coincide con ningún paquete del workspace, o se resuelve como un paquete local sin `bin`, se reporta como un error en lugar de recurrir a un paquete de npm no relacionado.
 

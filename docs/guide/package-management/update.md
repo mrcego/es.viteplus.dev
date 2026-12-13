@@ -21,6 +21,7 @@ vp update -g --latest
 | `-P, --prod`           | Solo actualiza dependencias de producción.                    |                                                                                 |
 | `-D, --dev`            | Solo actualiza dependencias de desarrollo.                    |                                                                                 |
 | `--no-optional`        | No actualiza dependencias opcionales.                         |                                                                                 |
+| `--no-save`            | No actualiza los rangos de dependencias en `package.json`.    |                                                                                 |
 | `-g, --global`         | Actualiza paquetes globales.                                  | Requiere la CLI global. Usa el [almacén de paquetes globales](./global-packages). |
 
 ## Compatibilidad
@@ -45,5 +46,7 @@ Los comandos siguientes describen operaciones del proyecto. El modo global se de
 | `-g, --global`         | Sí             | Sí   | Sí           | Sí          | Sí  |                                                       |
 
 ## Opciones Nativas
+
+En Yarn 3 y versiones posteriores, ejecutar `vp update` sin argumentos tiene el mismo efecto que `vp update -r`. Pasar argumentos nativos después de `--` desactiva este comportamiento predeterminado.
 
 Para opciones nativas, consulta [npm update](https://docs.npmjs.com/cli/v11/commands/npm-update), [pnpm update](https://pnpm.io/cli/update), [Yarn up](https://yarnpkg.com/cli/up), [Yarn Classic upgrade](https://classic.yarnpkg.com/en/docs/cli/upgrade) y [Bun update](https://bun.com/docs/pm/cli/update). Para pasar estas opciones a través de Vite+, consulta [Argumentos Nativos](./#argumentos-nativos).

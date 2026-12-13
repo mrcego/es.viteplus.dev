@@ -81,7 +81,7 @@ export default defineConfig({
 
 Cuando `vite.config.ts` importa plugins en el nivel superior, se evalÃºan para cada comando, incluidos `vp lint`, `vp fmt`, integraciones de editor y procesos en segundo plano de larga duración. Esto puede hacer que la carga de la configuración sea lenta y puede desencadenar efectos secundarios en la configuración del plugin, como leer archivos, iniciar observadores o conectarse a servicios.
 
-Usa `lazyPlugins` para omitir la fábrica de plugins cuando vite-plus carga tu configuración solo para leer un bloque de metadatos (`lint`, `fmt`, `check`, `staged`, `pack`, `create`, la búsqueda de tareas de `run`/`cache` y herramientas de editor). Los plugins aún se cargan cuando Vite se ejecuta realmente, es decir, `dev`, `build`, `test`, `preview` y cualquier compilación que generen tus propios scripts (una tarea de `vp run`, `vp exec`):
+Usa `lazyPlugins` en el arreglo `plugins` de nivel superior para omitir la configuración de plugins cuando un comando solo lee ajustes del archivo de configuración. Comandos como `vp dev`, `vp build`, `vp test` y `vp preview` aún cargan los plugins.
 
 ```ts [vite.config.ts]
 import myPlugin from 'vite-plugin-foo';
@@ -92,7 +92,9 @@ export default defineConfig({
 });
 ```
 
-Para plugins pesados que deberían ser importados perezosamente (lazy import), combínalo con un `import()` dinámico:
+Por defecto, `vp pack` omite estos plugins de nivel superior. Aún carga plugins perezosos en [`pack.plugins`](./pack.md#plugins). Usa `vp pack --from-vite` para cargar ambos conjuntos de plugins.
+
+Para diferir la importación misma, usa un `import()` dinámico dentro del callback.
 
 ```ts [vite.config.ts]
 import { defineConfig, lazyPlugins } from 'vite-plus';
