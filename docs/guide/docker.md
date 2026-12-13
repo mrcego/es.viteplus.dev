@@ -63,8 +63,17 @@ FROM debian:bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
+# Las compilaciones oficiales de Node.js en Linux comenzaron a cargar libatomic.so.1 en 25.0.0
+# (nodejs/node#60790), y las imágenes slim de Debian no la incluyen. El paso es
+# inofensivo para Node.js 24 y anteriores.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends libatomic1 \
+  && rm -rf /var/lib/apt/lists/*
+
 # El Node.js exacto de .node-version (compilación oficial con firma verificada).
 COPY --from=build /tmp/node /usr/local/bin/node
+# Falla la compilación si esta imagen no puede iniciar Node.js (una biblioteca compartida faltante).
+RUN node --version
 
 COPY --from=build /app/dist ./dist
 COPY --from=deps /app/node_modules ./node_modules
@@ -82,7 +91,25 @@ Instala las dependencias de producción en su propia etapa `deps` como se muestr
 :::
 
 ::: tip Aún más pequeño
-Para un entorno de ejecución sin shell y con un mínimo de vulnerabilidades (CVEs), cambia la base de ejecución por distroless (`gcr.io/distroless/cc`) y mantén un `ENTRYPOINT` en forma de vector. Está basado en glibc, por lo que el binario de Node.js copiado sigue siendo compatible.
+Para un entorno de ejecución sin shell y con un mínimo de vulnerabilidades (CVEs), usa distroless (`gcr.io/distroless/cc-debian13`) como base de ejecución. Está basado en glibc, por lo que el binario de Node.js copiado sigue siendo compatible. No tiene shell ni gestor de paquetes, así que el paso `apt-get` no puede ejecutarse allí. Reemplaza la parte superior de la etapa de ejecución, desde su línea `FROM` hasta la comprobación `node --version`, con las líneas siguientes y conserva el resto de la etapa:
+
+```dockerfile [Dockerfile]
+FROM gcr.io/distroless/cc-debian13 AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+
+# distroless no tiene apt-get, así que toma libatomic.so.1 de la etapa de compilación.
+# El comodín coincide con el directorio de bibliotecas x86_64 o aarch64.
+COPY --from=build /usr/lib/*-linux-gnu/libatomic.so.1 /usr/lib/
+
+# El Node.js exacto de .node-version (compilación oficial con firma verificada).
+COPY --from=build /tmp/node /usr/local/bin/node
+# Forma exec, porque la imagen no tiene shell.
+RUN ["/usr/local/bin/node", "--version"]
+```
+
+La imagen del toolchain incluye `libatomic.so.1`, por lo que la etapa de compilación puede suministrarla. `CMD` ya utiliza la forma exec, que una imagen sin shell requiere.
+
 :::
 
 ## Producción: SPA estático / SSG
@@ -168,4 +195,6 @@ docker run --rm -it -v "$PWD:/app" -w /app ghcr.io/voidzero-dev/vite-plus vp bui
 - **Usuario no root**: la imagen se ejecuta como el usuario no root `vp`, así que copia los archivos fuente usando `COPY --chown=vp:vp ...` como se muestra. Sin esto, `COPY` escribe archivos propiedad de root que `vp install` no podrá actualizar (permiso denegado). El usuario `vp` tiene `sudo` sin contraseña para los pasos ocasionales que requieren root (instalar paquetes apt adicionales o `playwright install --with-deps`), por lo que rara vez necesitarás cambiar el usuario de la imagen. La etapa de ejecución de producción utiliza una imagen base separada libre de vp, por lo que esta conveniencia no llega a tu imagen desplegada.
 - **Complementos nativos (native addons)**: la imagen incluye un toolchain de compilación C/C++ (`build-essential`, `python3`), por lo que las dependencias nativas como `better-sqlite3` se compilan durante `vp install`.
 - **glibc**: la imagen está basada en glibc, por lo que utiliza las compilaciones oficiales y con firma verificada de Node.js.
-- **Imagen base personalizada**: para agregar `vp` a tu propia imagen base, ejecuta el instalador: `curl -fsSL https://vite.plus | bash` (establece `VP_VERSION` para fijar una versión).
+- **libatomic**: las compilaciones oficiales de Node.js en Linux comenzaron a cargar `libatomic.so.1` en Node.js 25.0.0 ([BUILDING.md](https://github.com/nodejs/node/blob/v26.14.0/BUILDING.md#official-binary-platforms-and-toolchains), [nodejs/node#60790](https://github.com/nodejs/node/issues/60790)). En una imagen base sin ella, `node` finaliza con `error while loading shared libraries: libatomic.so.1`. La imagen del toolchain incluye la biblioteca y la etapa de ejecución la instala. Node.js 24 y anteriores no la cargan. Para comprobar si tu versión de Node.js necesita el paso, elimínalo: la comprobación `node --version` hace fallar la compilación cuando falta la biblioteca.
+- **Certificados CA**: en una imagen base sin el paquete `ca-certificates`, como `debian:bookworm-slim`, `vp` verifica HTTPS con los certificados raíz de Mozilla que lleva integrados. Consulta [Certificados TLS y CA](/guide/tls#images-without-ca-certificates).
+- **Imagen base personalizada**: para agregar `vp` a tu propia imagen base, ejecuta el instalador: `curl -fsSL https://vite.plus | bash` (establece `VP_VERSION` para fijar una versión). Si la imagen base no tiene `libatomic`, instálala también (`libatomic1` en Debian y Ubuntu, `libatomic` en Fedora y RHEL): el instalador finaliza sin ella, pero Node.js 25 y posteriores no pueden iniciarse.

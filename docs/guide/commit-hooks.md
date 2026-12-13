@@ -11,7 +11,7 @@ Usa:
 - `vp config` para configurar los hooks del proyecto e integraciones relacionadas.
 - `vp staged` para ejecutar comprobaciones contra los archivos actualmente marcados para commit en Git (staged).
 
-Si usas [`vp create`](/guide/create) o [`vp migrate`](/guide/migrate), Vite+ te sugerirÃ¡ configurar esto automáticamente para tu proyecto.
+Si usas [`vp create`](/guide/create) o [`vp migrate`](/guide/migrate), Vite+ te sugerirÃ¡ configurar esto automáticamente para tu proyecto. Cuando ni `prepare` ni `postinstall` ejecutan ya `vp config`, añade `vp config || true` a `postinstall` en proyectos privados de Yarn 2+ y `vp config` a `prepare` en el resto.
 
 ## Comandos
 
@@ -46,6 +46,8 @@ Tanto el reemplazo automático como el explícito conservan los ajustes de hooks
 
 También puedes establecer `VP_GIT_HOOKS=0` para deshabilitar la instalación de hooks desde scripts de ciclo de vida como `prepare` o `postinstall`.
 
+Cuando Git no está instalado, por ejemplo en una imagen de contenedor Alpine o `node:*-slim`, `vp config` imprime `skip install (git command not found)`, omite el despachador y sale con código 0, de modo que un script `prepare` no haga fallar la instalación. `vp hooks enable`, `vp hooks disable` y `vp hooks status` finalizan con código 1 allí.
+
 ### `vp staged`
 
 `vp staged` ejecuta comprobaciones de archivos staged utilizando la configuración `staged` de `vite.config.ts`. Incluye `lint-staged` 17 y requiere:
@@ -78,6 +80,8 @@ export default defineConfig({
 ```
 
 Este es el enfoque predeterminado de Vite+ y debería reemplazar la configuración separada de `lint-staged` en la mayorÃ­a de los proyectos. Debido a que `vp staged` lee de `vite.config.ts`, tus comprobaciones de archivos staged permanecen en el mismo lugar que tu configuración de lint, formato, pruebas, construcciÃ³n y ejecuciÃ³n de tareas.
+
+`vp staged` lee comandos literales sin evaluar la configuración cuando es posible. Para reglas dinámicas, ejecuta la función de configuración y pasa las funciones de tarea a `lint-staged`. Omite los hooks de plugins de Vite en ambos casos. Si un plugin proporciona tus reglas, muévelas al bloque exportado [`staged`](/config/staged). Establecer `VP_SKIP_STATIC_CONFIG=1` fuerza la evaluación de la configuración pero no habilita los hooks de plugins.
 
 ## Deshabilitar hooks en entornos específicos
 

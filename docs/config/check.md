@@ -6,6 +6,8 @@ Consulta el [Uso de Check](/guide/check#uso) para conocer el orden de ejecución
 
 Esto es útil cuando un proyecto desea conservar la mayor parte del toolchain pero omitir un paso de forma predeterminada. Por ejemplo, un equipo que realiza linting pero no formatea puede deshabilitar `check.fmt` para que un simple `vp check` (el comando que los agentes y colaboradores ejecutan con más frecuencia) solo realice linting, sin que nadie tenga que recordar usar `--no-fmt`.
 
+Declara `check`, `lint` y `fmt` en la configuración exportada o devuélvelos desde una función de configuración. Cuando `vp check` decide qué pasos ejecutar y qué archivo de configuración pasar a cada herramienta, ignora los cambios provenientes de hooks de plugins de Vite.
+
 ## Ejemplo
 
 ```ts [vite.config.ts]

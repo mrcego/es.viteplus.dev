@@ -52,6 +52,17 @@ Vite+ tiene comandos integrados como `vp dev`, `vp build`, `vp test`, `vp lint`,
 
 Si el proyecto define ese script o tarea, ejecútalo con `vp run <nombre>`. Por ejemplo, con un script `"dev": "astro dev"`, `vp run dev` inicia Astro, mientras que `vp dev` ignora el script e inicia Vite.
 
+## Pasar Argumentos
+
+Coloca las opciones del ejecutor **antes** del nombre de la tarea y los argumentos de la tarea **después**:
+
+```bash
+vp run --dry-run build    # Previsualizar la compilación sin ejecutarla
+vp run test --runInBand   # Pasar --runInBand al script de Jest anterior
+```
+
+A diferencia de [`vp create`](/guide/create#opciones-de-plantilla), `vp run` no necesita un separador `--` después del nombre de la tarea. Si escribes `vp run test -- --runInBand`, el script recibe tanto `--` como `--runInBand`.
+
 ## Caché
 
 Los scripts de `package.json` no se almacenan en caché por defecto. Usa `--cache` para habilitar el almacenamiento en caché:
@@ -365,8 +376,8 @@ vp run --dry-run -r build
 
 `--json` imprime JSON en lugar de texto, para scripts y agentes:
 
-- `vp run --json`, sin tarea ni otras banderas, imprime cada paquete y tarea en el espacio de trabajo con los `dependsOn` de cada tarea resueltos, y no ejecuta nada. Consulta el [esquema del grafo de tareas](https://github.com/voidzero-dev/vite-task/blob/69ff9fcbde1bff9ec05b733dddcd86972cbc9eb9/crates/vt/schemas/task-graph.json).
-- `vp run --dry-run --json build` imprime el plan para una ejecución: cada tarea que ejecutaría, las tareas que espera cada una, el comando de cada paso y si cada paso acertaría en la caché. Con una tarea, `--json` solo funciona junto con `--dry-run`. Consulta el [esquema del plan de ejecución](https://github.com/voidzero-dev/vite-task/blob/69ff9fcbde1bff9ec05b733dddcd86972cbc9eb9/crates/vt/schemas/run-plan.json).
+- `vp run --json`, sin tarea ni otras banderas, imprime cada paquete y tarea en el espacio de trabajo con los `dependsOn` de cada tarea resueltos, y no ejecuta nada. Consulta el [esquema del grafo de tareas](https://github.com/voidzero-dev/vite-task/blob/ddfa02ff8ea7eaf535b215db7f3e1b622201943f/crates/vt/schemas/task-graph.json).
+- `vp run --dry-run --json build` imprime el plan para una ejecución: cada tarea que ejecutaría, las tareas que espera cada una, el comando de cada paso y si cada paso acertaría en la caché. Con una tarea, `--json` solo funciona junto con `--dry-run`. Consulta el [esquema del plan de ejecución](https://github.com/voidzero-dev/vite-task/blob/ddfa02ff8ea7eaf535b215db7f3e1b622201943f/crates/vt/schemas/run-plan.json).
 
 Añade `-v` o `-vv` para obtener más detalles:
 

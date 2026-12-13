@@ -22,7 +22,7 @@ En un proyecto que ya depende de `vite-plus`, `vp migrate` realiza solo una actu
 - `--full` comprueba una configuración existente de Renovate en busca del preset `group:vitePlus`. Consulta [Bots de Dependencias](./upgrade-project.md#bots-de-dependencias).
 - `--hooks`, `--agent` y `--editor` optan por una sola acción de configuración sin `--full`.
 
-Cuando una actualización predeterminada omite acciones de configuración que se aplicarían, imprime una sugerencia para ejecutar `vp migrate --full`. Los proyectos nuevos (que no son de Vite+) siempre ejecutan la migración completa.
+Cuando una actualización predeterminada omite acciones de configuración que se aplicarían, imprime una sugerencia para ejecutar `vp migrate --full`. Los usos de ejecutores que `--full` conserva con una advertencia, como un comando `ts-node` que realiza verificación de tipos o una llamada a `require('ts-node').register()`, no activan la sugerencia. Los proyectos nuevos (que no son de Vite+) siempre ejecutan la migración completa.
 
 ## Herencia JSON de Oxlint
 
@@ -78,7 +78,7 @@ The selected TypeScript version does not support tsgo. Install `typescript@7.1.0
 Realiza los mismos cambios que la migración:
 
 1. En la configuración de pack, reemplaza `dts.tsgo: true` por `dts.generator: 'tsgo'`.
-2. Encuentra el `typescript` que carga `vp pack`. Es el que se resuelve desde el `@voidzero-dev/vite-plus-core` instalado. Normalmente pertenece a la raíz del workspace. Con pnpm, un paquete que declara su propio `vite-plus` y `typescript` carga su propio compilador.
+2. Encuentra el `typescript` que carga `vp pack`. Es el que se resuelve desde el `@voidzero-dev/vite-plus-core` instalado. Normalmente pertenece a la raíz del workspace. Con pnpm, un paquete que declara su propio `vite-plus` y `typescript` carga su propio compilador, también cuando `vp run` inicia su `vp pack`.
 3. Si nada necesita la API clásica de TypeScript, actualiza `typescript` en ese paquete a 7.1 o posterior y mantén `generator: 'tsgo'`.
 4. Si código que importa `typescript`, una herramienta como `knip` o TypeDoc, o un rango de pares de biblioteca necesita TypeScript 6 o anterior, conserva esa versión y cambia `generator: 'tsgo'` a `generator: 'tsc'`.
 5. Elimina `@typescript/native-preview` cuando ningún script ejecute `tsgo` y ningún código importe el paquete.
@@ -269,6 +269,19 @@ La migración también omite un paquete que declara `oxlint` o `@oxlint/plugins`
 
 La limpieza conserva una dependencia de desarrollo de `@oxlint/plugins` cuando el código fuente, los alias de importación de paquetes o los plugins construidos aún hacen referencia a ella. Esto incluye la salida ignorada en directorios como `dist`, `build` y `out`.
 
+### Minificación con esbuild
+
+Vite 8 ya no instala esbuild, por lo que `build.minify: 'esbuild'` y `build.cssMinify: 'esbuild'` hacen fallar la compilación después de la actualización. La migración encuentra estos valores en `vite.config.*`, en el nivel superior y bajo `environments.<name>.build`, y pregunta qué hacer:
+
+- **Switch** (el valor predeterminado, y la única opción con `--no-interactive`): la migración establece cada valor en `true`. Vite 8 entonces minifica JavaScript con Oxc y CSS con Lightning CSS.
+- **Keep esbuild**: la migración agrega `esbuild` a `devDependencies` y deja la configuración sin cambios.
+
+Los minificadores integrados no leen los ajustes de minificación de esbuild en la opción `esbuild`. Oxc ignora ajustes como `esbuild.drop` y `esbuild.pure`, y Lightning CSS ignora `esbuild.charset` y `esbuild.legalComments`. Cuando el cambio modifica el minificador de una compilación que los usa, la migración nombra cada uno en una advertencia. Esto cubre un proyecto que importa la configuración cambiada desde otro paquete, una configuración donde otro entorno conserva esbuild y ajustes que un plugin agrega únicamente mientras esbuild minifica. La advertencia nombra los valores cambiados para volver a configurarlos si conservas esbuild. Migra los ajustes de JavaScript a `build.rolldownOptions.output.minify`, comprueba la salida CSS o conserva esbuild. `esbuild.supported` impide que esbuild emita la sintaxis que deshabilita. Oxc reduce la sintaxis para `build.target` en su lugar, así que define el target en lugar de ese ajuste. esbuild agrega `esbuild.banner` y `esbuild.footer` a cada chunk después de minificarlo, así que define `build.rolldownOptions.output.postBanner` y `postFooter` en su lugar. Después del cambio, Vite aplica `esbuild.define` únicamente a módulos TypeScript y JSX, así que define la opción `define` de nivel superior en su lugar. Un ajuste cuenta cuando la configuración o un plugin lo suministran, también cuando su valor coincide con un predeterminado de Vite como `legalComments: 'none'`.
+
+La migración no edita un proyecto que declara `esbuild` en su propio `package.json` o en la raíz del workspace, porque su compilación sigue funcionando. Si dicho proyecto importa una configuración que la migración cambió, aún recibe la advertencia de ajustes. La migración edita únicamente valores literales que puede leer sin ejecutar la configuración. Realiza estas ediciones después de los pasos que pueden detener la migración, como una configuración inline de tsup, para que una reejecución siga encontrando los valores. Resuelve cada configuración de Vite antes y después del cambio y compara el minificador de cada entorno. Cambia los valores en cada paquete del workspace antes de volver a resolver cualquier configuración, porque una configuración puede importar otra.
+
+Después del cambio, la migración resuelve cada configuración como lo hace `vp build`, en modo producción. Cuando la configuración resuelta sigue seleccionando esbuild a través de otro valor, como un operador ternario sobre `mode`, un helper que devuelve las opciones de compilación u opciones `build` que hereda un entorno, la migración advierte y deja el valor para que lo cambies tú. La migración lee el valor que usa cada entorno, por lo que un valor de nivel superior que cada entorno sobrescribe no recibe advertencia. La advertencia nombra `build.minify`, o una ruta de entorno como `environments.client.build.minify` cuando solo ese entorno selecciona esbuild. Cuando un script en `package.json` ejecuta `vite build --ssr`, la migración también resuelve la configuración como lo hace esa compilación, en un proceso separado, y comprueba el entorno SSR que crea la compilación.
+
 ### Qué No Se Reescribe Nunca
 
 - `declare module 'vitest'` y `declare module '@vitest/browser*'`: las declaraciones de aumento de módulo deben conservar la identidad del módulo upstream.
@@ -306,6 +319,8 @@ Para los comandos lanzados a través de `bunx`, la migración conserva `bunx` y 
 | `dotenv -e .env.test -- bunx --bun oxlint --type-aware` | `dotenv -e .env.test -- bunx --bun vp lint --type-aware` |
 
 Los comandos de `bunx` no relacionados y otras formas de ejecutores de paquetes permanecen sin cambios.
+
+Cuando la migración busca usos de tsx, oxnode y ts-node para migrar, y cuando reescribe sus shebangs, omite los directorios que `.gitignore` excluye, como un `bower_components` incluido en el repo. Aún los lee antes de eliminar la devDependency de un ejecutor, porque archivos ignorados como la salida de compilación pueden cargar el ejecutor.
 
 ### tsx a `vpx`
 
@@ -420,7 +435,14 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
   - pnpm 12.17.0 y posterior: agrega la sobrescritura `'vite-plugin-foo>vite:peer': '*'`. pnpm declaró obsoleto `peerDependencyRules` en esta versión.
   - Versiones anteriores de pnpm: agrega la regla `allowedVersions: { 'vite-plugin-foo>vite': '*' }`.
 
-  La migración solo elimina la clave `vite` simple, por lo que ambas formas se conservan.
+  La migración solo elimina las claves simples `vite` y `vitest`, por lo que ambas formas se conservan.
+
+**Regla de pares de Vitest.** La regla de pares de `vitest` aceptaba la versión del envoltorio eliminado `@voidzero-dev/vite-plus-test`. El `vitest` gestionado ahora es el paquete `vitest` real en la versión empaquetada, por lo que la regla ya no tiene propósito.
+
+- La migración no agrega `vitest` a `peerDependencyRules.allowAny` ni a `peerDependencyRules.allowedVersions`, tampoco cuando el workspace usa Vitest directamente.
+- La migración elimina `vitest` de `allowAny` y elimina `allowedVersions.vitest` cuando su valor es `'*'`, incluso cuando tú escribiste la entrada. Otro rango de `allowedVersions.vitest`, como `'4 || 5'`, se conserva. El resumen de la migración indica la regla eliminada.
+- Un workspace que usa Vitest directamente conserva la sobrescritura `vitest@*`. pnpm [aplica las sobrescrituras a las dependencias de pares](https://pnpm.io/settings/dependency-resolution#overriding-peer-dependencies), por lo que reemplaza un rango de pares de `vitest` declarado, como `^4.0.0`, con la versión empaquetada. pnpm entonces acepta el Vitest empaquetado sin advertencia, incluso para un paquete que no lo soporta. Una instalación limpia no demuestra compatibilidad: comprueba el rango de pares de `vitest` en el `package.json` de cada plugin de Vitest.
+- En un workspace sin esa sobrescritura, un paquete cuyo rango de pares de `vitest` excluye el Vitest empaquetado produce una advertencia de pares. Actualiza el paquete, o amplía el rango de pares solo para ese paquete, en las mismas formas que para `vite` arriba (por ejemplo `'vitest-plugin-foo>vitest:peer': '*'`).
 
 **Otras reglas.**
 
@@ -450,4 +472,6 @@ La migración convierte la fijación de Volta `volta.node` a `.node-version`, ya
 
 - Cada configuración de Vite se inspecciona en busca de patrones incompatibles con Rolldown (como `manualChunks`). Cualquier cosa encontrada se reporta como una advertencia; la configuración no se modifica.
 - Las dependencias se vuelven a instalar una vez para actualizar el lockfile. Si la instalación falla, la migración reporta el error y sale con un estado diferente de cero.
+- Los scripts de ciclo de vida del proyecto se ejecutan durante estas instalaciones, pero una llamada a `vp config` desde `prepare` o `postinstall` no hace nada, y Husky omite su instalación (`HUSKY=0`). La migración aplica por sí misma las elecciones de hooks de Git y archivos de agente, de modo que [una actualización normal](#actualizacion-frente-a-configuracion-completa-upgrade-vs-full-setup), `--no-hooks` y `--no-agent` dejan sin cambios los hooks, `core.hooksPath` y los archivos de agente.
+- Cuando el gestor de paquetes omite scripts de compilación de dependencias que aún necesitan aprobación, el resumen lista esos paquetes una vez con el comando para aprobarlos: `vp pm approve-builds` para pnpm, npm y Bun, o `dependenciesMeta` para Yarn. La lista excluye los paquetes que la migración eliminó o aprobó. La migración aún finaliza con éxito.
 - Después de una migración exitosa, se ejecuta `vp fmt` en los archivos cambiados durante la migración, excluyendo las rutas que ya estaban modificadas (dirty) en el árbol de trabajo de Git (Git worktree). Oxfmt selecciona los formatos compatibles; los proyectos que no usan Git conservan la formación de formato en todo el proyecto. El formateo se omite mientras el proyecto siga usando Prettier. Un fallo del formateador se reporta como una advertencia para que el resultado de la migración y el comando de formateo manual sigan estando disponibles.

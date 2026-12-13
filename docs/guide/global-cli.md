@@ -79,7 +79,7 @@ Para macOS y Linux, consulta la [guía del tap de Homebrew](/guide/homebrew) par
 
 Si tu firewall restringe las conexiones salientes, consulta [Hosts de Red](#hosts-de-red).
 
-El instalador utiliza la versión de Node.js fijada en [`.node-version`](https://github.com/voidzero-dev/vite-plus/blob/main/.node-version) del repositorio de Vite+ para instalar sus dependencias de JavaScript. Cada lanzamiento de Vite+ integra esta versión en tiempo de compilación. El desarrollo y CI usan el mismo archivo, el cual el flujo de trabajo de actualización de dependencias mantiene al día. Las integraciones de CI pueden seleccionar otra versión compatible mediante [`VP_SETUP_NODE_VERSION`](#vp-setup-node-version).
+Por defecto, el instalador utiliza la versión de Node.js fijada en [`.node-version`](https://github.com/voidzero-dev/vite-plus/blob/main/.node-version) del repositorio de Vite+ para instalar sus dependencias de JavaScript. Cada lanzamiento de Vite+ integra esta versión en tiempo de compilación. El desarrollo y CI usan el mismo archivo, el cual el flujo de trabajo de actualización de dependencias mantiene al día. Las integraciones de CI pueden seleccionar otra versión compatible mediante [`VP_SETUP_NODE_VERSION`](#vp-setup-node-version).
 
 Los scripts de instalación y `vp-setup.exe` leen [variables de entorno](/guide/global-cli#variables-de-instalacion) como `VP_VERSION` y `VP_HOME`.
 
@@ -118,7 +118,7 @@ Estas variables controlan los scripts de instalación y el instalador independie
 
 - **Propósito**: Selecciona la versión de Node.js utilizada para instalar las dependencias de JavaScript de la CLI global. Las integraciones de CI como [`setup-vp`](/guide/ci#node-js-durante-la-instalacion) configuran esta variable para reutilizar el entorno de ejecución del proyecto.
 - **Valores**: Una versión exacta, un rango de versiones o un alias como `22.23.1`, `22`, `^22.18.0`, `lts` o `latest`. El instalador resuelve el valor una vez en una versión exacta.
-- **Predeterminado**: No establecido o vacío (usa el valor predeterminado integrado de Node.js). Los archivos del proyecto, `VP_NODE_VERSION`, las sobrescrituras de sesión y el valor predeterminado del usuario no modifican este valor por defecto.
+- **Predeterminado**: No establecido o vacío. La [configuración de Homebrew](/guide/homebrew#first-use) en modo primero el sistema prefiere un Node.js del sistema compatible. De lo contrario, el instalador utiliza la versión integrada. Los archivos del proyecto, `VP_NODE_VERSION`, las sobrescrituras de sesión y el valor predeterminado del usuario no afectan esta elección.
 - **Compatibilidad**: La versión resuelta debe cumplir con los requisitos de Node.js tanto de la CLI global como de su versión fijada de `pnpm`. De lo contrario, el instalador utiliza el valor predeterminado integrado. Un valor no válido o que no se pueda resolver genera un error.
 - **Ámbito**: Solo instalación inicial de dependencias. Esta variable no establece una fijación de proyecto, una sobrescritura de sesión ni un valor predeterminado global. [`vp upgrade`](/guide/upgrade#cli-global-vp) no utiliza esta variable.
 
@@ -159,7 +159,7 @@ Mantén esta sobrescritura de forma temporal. Las instalaciones y actualizacione
 
 - **Propósito**: Selecciona la versión de Node.js utilizada para instalar las dependencias de JavaScript de la CLI global. Las integraciones de CI como [`setup-vp`](/guide/ci#node-js-durante-la-instalacion) configuran esta variable para reutilizar el entorno de ejecución del proyecto.
 - **Valores**: Una versión exacta, un rango de versiones o un alias como `22.23.1`, `22`, `^22.18.0`, `lts` o `latest`. El instalador resuelve el valor una vez en una versión exacta.
-- **Predeterminado**: No establecido o vacío (usa el valor predeterminado integrado de Node.js). Los archivos del proyecto, `VP_NODE_VERSION`, las sobrescrituras de sesión y el valor predeterminado del usuario no modifican este valor por defecto.
+- **Predeterminado**: No establecido o vacío. La [configuración de Homebrew](/guide/homebrew#first-use) en modo primero el sistema prefiere un Node.js del sistema compatible. De lo contrario, el instalador utiliza la versión integrada. Los archivos del proyecto, `VP_NODE_VERSION`, las sobrescrituras de sesión y el valor predeterminado del usuario no afectan esta elección.
 - **Compatibilidad**: La versión resuelta debe cumplir con los requisitos de Node.js tanto de la CLI global como de su versión fijada de `pnpm`. De lo contrario, el instalador utiliza el valor predeterminado integrado. Un valor no válido o que no se pueda resolver genera un error.
 - **Ámbito**: Solo instalación inicial de dependencias. Esta variable no establece una fijación de proyecto, una sobrescritura de sesión ni un valor predeterminado global. [`vp upgrade`](/guide/upgrade#cli-global-vp) no utiliza esta variable.
 
@@ -363,15 +363,26 @@ Usa esta variable para detectar Vite+ incluso cuando un gestor de paquetes subya
 
 ### Configuración de TLS/CA
 
-#### `SSL_CERT_FILE` / `NODE_EXTRA_CA_CERTS`
+Consulta [Certificados TLS y CA](/guide/tls) para conocer el almacén de confianza que usa `vp` en cada plataforma.
 
-- **Propósito**: Ruta al paquete de certificados CA personalizados
-- **Uso**: Vite+ respeta estas variables para conexiones TLS salientes, permitiendo su uso en redes corporativas con inspección TLS.
+#### `NODE_EXTRA_CA_CERTS`
+
+- **Propósito**: Ruta a un paquete PEM de certificados CA adicionales. En todas las plataformas, `vp` confía en ellos junto con el almacén de confianza del sistema. Node.js los agrega a su propia lista predeterminada de CA. Para confiar en las CA del sistema además de las raíces integradas de Node.js, usa `--use-system-ca` o establece `NODE_USE_SYSTEM_CA=1`
+- **Predeterminado**: Ninguno
+- **Ejemplo**:
+  ```bash
+  export NODE_EXTRA_CA_CERTS=/ruta/a/custom-ca.pem
+  ```
+
+#### `SSL_CERT_FILE` / `SSL_CERT_DIR`
+
+- **Propósito**: `SSL_CERT_FILE` es una ruta a un paquete PEM de certificados CA, y `SSL_CERT_DIR` es una lista de directorios de certificados separados por `:`. En Windows y macOS, `vp` confía en los certificados de `SSL_CERT_FILE` junto con el almacén de confianza del sistema e ignora `SSL_CERT_DIR`. En Linux, ambas variables reemplazan el almacén de confianza del sistema, como en OpenSSL y curl
+- **Predeterminado**: Almacén de confianza del sistema
 
 #### `VP_INSECURE_TLS`
 
-- **Propósito**: Desactiva la verificación de certificados TLS (solo desarrollo)
-- **Valores**: `1`, `true`
+- **Propósito**: Desactiva la verificación de certificados HTTPS
+- **Valores**: `1`, `true`, `yes` u `on` (sin distinguir mayúsculas/minúsculas). Otros valores mantienen la verificación habilitada
 
 ::: danger
 Usar `VP_INSECURE_TLS` desactiva la seguridad de transporte y te expone a ataques man-in-the-middle. Úsalo solo para solucionar problemas en redes aisladas.
@@ -439,7 +450,7 @@ Cuando se admiten tanto flags de CLI como variables de entorno, los flags de lí
 
 ### Homebrew
 
-El [tap oficial de Homebrew](/guide/homebrew) instala la CLI nativa. El primer comando `vp` instala las dependencias de JavaScript correspondientes en tu directorio de datos y configura tu terminal, los shims y las preferencias de gestión del entorno. La configuración almacena su estado en tus directorios sin escribir en el prefijo de Homebrew.
+El [tap oficial de Homebrew](/guide/homebrew) instala la CLI nativa. La configuración de la primera ejecución instala las dependencias de JavaScript correspondientes en tu directorio de datos y configura tu terminal, los shims y las preferencias de gestión del entorno. La configuración almacena su estado en tus directorios sin escribir en el prefijo de Homebrew.
 
 Los comandos posteriores reutilizan esa configuración mientras el binario instalado permanezca sin cambios. Los shims generados siguen el punto de entrada público de `vp` de Homebrew cuando Homebrew reemplaza una versión. La configuración conserva tus preferencias de gestión guardadas durante este reemplazo.
 
@@ -449,7 +460,9 @@ Para preferir tu Node.js y gestores de paquetes existentes durante la primera ej
 VP_NODE_MANAGER=no VP_PM_MANAGER=no vp help
 ```
 
-Después de la configuración inicial, usa `vp env off` para cambiar esta preferencia. El tap aún prepara sus versiones fijadas de Node.js y pnpm para instalar las dependencias de la CLI. Los comandos que necesiten runtimes faltantes o dependencias del proyecto también podrán descargarlos.
+También puedes ejecutar `vp env off` o `vp env on` antes de instalar las dependencias de la CLI. Cuando Node.js está en modo primero el sistema, `vp --version` y `vp -V` omiten la configuración.
+
+En este modo, la [configuración de Homebrew](/guide/homebrew#first-use) usa un Node.js del sistema compatible para ejecutar el pnpm fijado. Si no hay ninguno disponible, usa el Node.js fijado del lanzamiento. Otros comandos aún pueden descargar runtimes faltantes o dependencias del proyecto.
 
 Usa Homebrew para [actualizar](/guide/upgrade#homebrew) o [eliminar](/guide/implode#homebrew) su paquete.
 
@@ -504,9 +517,10 @@ Los comandos interactivos de `vp` pueden consultar npm en busca de actualizacion
 | ------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Instalador de una sola línea                | `vite.plus`, `viteplus.dev`                                                | `vite.plus` redirige a `install.sh` o `install.ps1` en `viteplus.dev`. Una copia local omite esta descarga. Binarios más antiguos también pueden requerir el [instalador heredado](#vp-legacy-installer-url). |
 | Instalador independiente de Windows         | `setup.viteplus.dev`, `github.com`, `release-assets.githubusercontent.com` | La página de configuración enlaza a GitHub Releases, que redirige al host de activos. Puedes copiar el ejecutable desde una máquina conectada.                                                          |
-| [Tap estable de Homebrew](/guide/homebrew)  | `github.com`, `release-assets.githubusercontent.com`                       | Homebrew obtiene el tap y el archivo de lanzamiento al instalar o actualizar. El primer uso también necesita los hosts de npm y Node.js anteriores.                                                     |
+| [Tap estable de Homebrew](/guide/homebrew)  | `github.com`, `release-assets.githubusercontent.com`                       | Homebrew obtiene el tap y el archivo de lanzamiento al instalar o actualizar. La configuración de la CLI necesita el registro npm y también puede necesitar el host de Node.js. |
 | [Compilaciones de vista previa](#vp-pr-version) | `registry-bridge.viteplus.dev`                                         | El puente sirve paquetes de vista previa. Otras dependencias pueden seguir viniendo de `registry.npmjs.org`.                                                                                            |
 | Plantillas de GitHub para `vp create`       | `github.com`, `codeload.github.com`                                        | Para plantillas como `vite:library`, `degit` resuelve la revisión en GitHub y descarga el archivo desde codeload.                                                                                      |
+| Plantillas de GitLab para `vp create`       | `gitlab.com`                                                               | `degit` resuelve la revisión y descarga la plantilla.                                                                                                                                                  |
 | Proyectos Yarn                              | `registry.yarnpkg.com`                                                     | Yarn obtiene las dependencias del proyecto aquí por defecto. En Yarn moderno, define [`npmRegistryServer`](https://yarnpkg.com/configuration/yarnrc#npmRegistryServer) en `.yarnrc.yml` para cambiarlo. |
 
 Las dependencias del proyecto, generadores y tareas pueden contactar otros hosts. Los generadores pueden llamar a `api.github.com`. Vite+ deshabilita estas consultas para los generadores de Bingo del espacio de trabajo con `--skip-requests`. Consulta [qué comandos pueden usar la red](/guide/ci#que-comandos-pueden-usar-la-red).

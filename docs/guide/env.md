@@ -250,6 +250,16 @@ export VP_NODE_DIST_MIRROR="https://custom-mirror.example.com/nodejs"
 
 Para reglas de firewall, consulta [Hosts de Red](/guide/global-cli#hosts-de-red).
 
+## Verificación de Firma de Node.js
+
+Al instalar Node.js desde la distribución oficial `nodejs.org`, Vite+ descarga el archivo `SHASUMS256.txt.asc` firmado con PGP y lo verifica contra las claves de lanzamiento de Node.js integradas antes de confiar en cualquier suma de verificación. Esto protege contra un `SHASUMS256.txt` manipulado emparejado con un archivo malicioso coincidente. La suma de verificación SHA-256 del archivo descargado siempre se verifica después.
+
+Si falla la descarga de `SHASUMS256.txt.asc`, por ejemplo porque un proxy la bloquea, Vite+ descarga `SHASUMS256.txt` y su firma separada `SHASUMS256.txt.sig` del mismo directorio de lanzamiento y los verifica con las mismas claves. Si ninguno de los archivos firmados se descarga, la instalación se detiene y lista cada archivo fallido con su estado HTTP o error de red. Permite estos archivos en las reglas de tu proxy, o establece `VP_NODE_DIST_MIRROR` a un espejo de confianza. Una firma inválida detiene la instalación de inmediato: Vite+ no prueba el otro archivo ni recurre a la verificación solo por suma de verificación.
+
+Los espejos personalizados (`VP_NODE_DIST_MIRROR`) que publican únicamente el archivo plano `SHASUMS256.txt` recurren a la verificación solo por suma de verificación. Un espejo que sí publica un `.asc` mantiene la verificación de su firma, y una firma inválida produce un error crítico.
+
+Si un problema futuro de llaves o certificados bloquea las descargas, establece `VP_NODE_SKIP_SIGNATURE_VERIFY` para omitir temporalmente la verificación PGP. La suma de verificación SHA-256 sigue verificándose, y Vite+ imprime una advertencia cuando se omite la comprobación de firma.
+
 ## Reemplazar nvm o fnm
 
 `vp env` puede reemplazar a [nvm](https://github.com/nvm-sh/nvm) y [fnm](https://github.com/Schniz/fnm) para la gestión de versiones de Node.js. Lee los archivos de versión que utilizan esas herramientas, por lo que los proyectos existentes no requieren cambios. Los comandos de `vp env` no ejecutan Node.js por sí mismos, de modo que los proyectos que usan versiones anteriores, como Node.js 16 o 18, también funcionan.

@@ -200,6 +200,7 @@ const guideSidebar = [
       { text: 'Hooks de Commit', link: '/guide/commit-hooks' },
       { text: 'Guía de Monorepo', link: '/guide/monorepo' },
       { text: 'Solución de Problemas', link: '/guide/troubleshooting' },
+      { text: 'Certificados TLS y CA', link: '/guide/tls' },
     ],
   },
 ];

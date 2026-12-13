@@ -10,7 +10,7 @@ El comando `create` es la forma más rápida de empezar con Vite+. Se puede util
 - Crear una nueva aplicación o librería independiente.
 - Añadir una nueva aplicación o librería dentro de un proyecto existente.
 
-Este comando se puede utilizar con plantillas integradas, plantillas de la comunidad o plantillas remotas de GitHub.
+Este comando admite plantillas integradas, plantillas de la comunidad y plantillas remotas de GitHub y GitLab.
 
 ## Uso
 
@@ -59,8 +59,8 @@ Después de crear el proyecto, ejecuta `vp` a través de tu gestor de paquetes, 
 Vite+ incluye estas plantillas integradas:
 
 - `vite:monorepo` crea un nuevo monorepo.
-- `vite:application` crea una nueva aplicación.
-- `vite:library` crea una nueva librería.
+- `vite:application` crea una nueva aplicación con `create-vite`, que ofrece plantillas para frameworks como React, Vue y Svelte.
+- `vite:library` crea un nuevo paquete TypeScript que se compila con [`vp pack`](/guide/pack). No configura un framework de UI.
 - `vite:generator` crea un nuevo generador.
 
 ## Fuentes de Plantillas
@@ -70,11 +70,17 @@ Vite+ incluye estas plantillas integradas:
 - Usa atajos para plantillas como `vite`, `@tanstack/start`, `svelte`, `next-app`, `nuxt`, `react-router` y `vue`.
 - Usa nombres completos de paquetes como `create-vite` o `create-next-app`.
 - Usa plantillas locales como `./tools/create-ui-component` o `@acme/generator-*`.
-- Usa plantillas remotas como `github:usuario/repo` o `https://github.com/usuario/template-repo`.
+- Usa plantillas remotas de GitHub (`github:usuario/repo`) o GitLab (`gitlab:grupo/repo`).
+
+Las plantillas de GitLab deben provenir de repositorios públicos en `gitlab.com`.
 
 Ejecuta `vp create --list` para ver las plantillas integradas y los atajos comunes que reconoce Vite+.
 
 Después de ejecutar una plantilla de terceros, `vp create` migra el proyecto generado a Vite+. Cuando un proyecto independiente ya depende de `vite-plus`, `vp create` omite esta migración y conserva las elecciones de herramientas de la plantilla.
+
+::: tip Svelte sin SvelteKit
+El atajo `svelte` ejecuta `sv create`, que crea un proyecto de SvelteKit. Para Svelte sin SvelteKit, ejecuta `vp create vite -- --template svelte-ts`.
+:::
 
 ::: tip Cuando ninguna plantilla se ajusta
 Si no hay ninguna plantilla adecuada disponible a través de `vp create`, utiliza el inicializador propio de tu framework o herramienta para crear el proyecto. Luego sigue la [guía de `vp migrate`](/guide/migrate) para migrar el proyecto generado a Vite+.
@@ -83,6 +89,7 @@ Si no hay ninguna plantilla adecuada disponible a través de `vp create`, utiliz
 ## Opciones
 
 - `--directory <dir>` escribe el proyecto generado en un directorio de destino específico. Solo las plantillas integradas y las plantillas `@org` empaquetadas admiten esta opción..
+- `--keep-existing` crea la estructura en un directorio que ya tiene archivos sin reemplazar ninguno. Consulta [Directorios existentes](#directorios-existentes).
 - `--agent <nombre>` crea archivos de instrucciones para agentes durante la creación.
 - `--no-agent` omite la configuración de instrucciones del agente.
 - `--editor <nombre>` escribe archivos de configuración del editor.
@@ -111,14 +118,36 @@ Por seguridad, pnpm, bun y yarn (Berry) no ejecutan los scripts de construcción
 
 La aprobación se registra de la forma en que cada gestor de paquetes espera: `allowBuilds` de pnpm, `trustedDependencies` de bun o `dependenciesMeta.<pkg>.built` de yarn (en el manifiesto raíz del workspace). Los scripts de construcción transitivos que no elegiste (por ejemplo, `esbuild` arrastrado por Vite) se dejan en los valores predeterminados del gestor de paquetes y no se presentan. npm ejecuta los scripts de construcción de forma predeterminada, por lo que allí no hay nada que aprobar.
 
-## Opciones de Plantilla
+### Directorios existentes {#directorios-existentes}
 
-Los argumentos después de `--` se pasan directamente a la plantilla seleccionada.
+`vp create` rechaza un directorio de destino que contenga cualquier cosa además de `.git`. Para plantillas integradas y plantillas `@org` empaquetadas fuera de un monorepo existente, los archivos del sistema operativo como `.DS_Store`, `Thumbs.db` y `desktop.ini` no cuentan. Para agregar un proyecto de Vite+ a un repositorio existente, por ejemplo un proyecto de Python que necesita una compilación frontend, pasa `--keep-existing` o elige **Keep existing files and continue** en el aviso:
 
-Esto es importante cuando la propia plantilla acepta parámetros. Por ejemplo, puedes pasar la selección de plantilla de Vite así:
+```bash
+vp create vite:application --directory . --keep-existing
+```
+
+`vp create` genera y configura la plantilla en un directorio temporal, luego copia el resultado en el destino:
+
+- Los archivos existentes permanecen sin cambios. Cuando la plantilla tiene un archivo en la misma ruta, `vp create` conserva tu archivo y lista el archivo de la plantilla que omitió.
+- Las configuraciones de editor siguen la misma regla: un `.vscode/settings.json` existente conserva su contenido y sus reglas de ignore, y `vp create` agrega únicamente los archivos de editor faltantes. Git puede rastrear los archivos de VS Code que agregó `vp create`, incluso cuando `.gitignore` excluye `.vscode/`.
+- `.gitignore` es la excepción: `vp create` añade los patrones de la plantilla que tu `.gitignore` aún no tiene. Omite una negación como `!.vscode/settings.json` cuando esa ruta ya existe, para que los archivos ignorados sigan ignorados.
+- `vp fmt` se ejecuta únicamente sobre los archivos que agregó `vp create`.
+- Dentro de un repositorio Git existente, `vp create` no inicializa un nuevo repositorio. Cuando seleccionas la configuración de Git, igualmente agrega las reglas de ignore predeterminadas para `node_modules` y archivos `.env`. Una ejecución no interactiva configura los hooks de pre-commit únicamente con `--hooks`, porque los hooks de Vite+ reemplazan a los hooks en `.git/hooks`. Sin configuración de hooks, los scripts de ciclo de vida como `"prepare": "vp config"` no cambian los hooks durante la instalación de dependencias.
+
+Un directorio que ya tenga un `package.json`, un lockfile o `pnpm-workspace.yaml` es un proyecto JavaScript existente: ejecuta [`vp migrate`](/guide/migrate) allí en su lugar. `--keep-existing` admite las plantillas integradas y plantillas `@org` empaquetadas fuera de un monorepo existente, excepto plantillas cuyos paquetes raíz o de workspace dependan de ESLint, Prettier o tsup.
+
+## Opciones de Plantilla {#opciones-de-plantilla}
+
+Coloca las opciones de `vp create` antes de `--` y las opciones de la plantilla seleccionada después. Por ejemplo, `--template` pertenece a `create-vite`, no a `vp create`. Omitir el separador produce un error `unexpected argument '--template'`.
 
 ```bash
 vp create vite -- --template react-ts
+```
+
+Al usar `npm create`, el primer `--` pasa argumentos a `vp create`; el segundo pasa `--template react-ts` a `create-vite`:
+
+```bash
+npm create vite-plus@latest -- vite -- --template react-ts
 ```
 
 ## Ejemplos
@@ -145,6 +174,8 @@ vp create create-next-app
 # Usar plantillas remotas
 vp create github:usuario/repo
 vp create https://github.com/usuario/template-repo
+vp create gitlab:grupo/repo
+vp create https://gitlab.com/grupo/subgrupo/repo
 ```
 
 ## Plantillas de Organización
@@ -187,7 +218,7 @@ Existen dos diseños comunes. Elige el que mejor se adapte al número de plantil
 └── README.md
 ```
 
-**Solo Manifiesto.** Cuando la organización ya publica paquetes `@org/template-*` independientes (o los aloja en GitHub), `@org/create` se mantiene como un índice ligero.
+**Solo Manifiesto.** Cuando la organización ya publica paquetes `@org/template-*` independientes (o aloja sus plantillas en GitHub o GitLab), `@org/create` se mantiene como un índice ligero.
 
 ```
 @tu-org/create/
@@ -235,7 +266,7 @@ Cada entrada soporta:
 | :--- | :--- | :--- |
 | `name` | sí | Identificador en kebab-case. Usado por `vp create @org:<nombre>` para selección directa. Debe ser único dentro del array. |
 | `description` | sí | Descripción de una línea mostrada en el selector. |
-| `template` | sí | Un especificador de npm (`@org/template-foo`, opcionalmente `@version`), una URL de GitHub (`github:usuario/repo`), una plantilla integrada `vite:*`, el nombre de un paquete local del workspace, o una ruta relativa (`./templates/foo`) que se resuelve contra la raíz de `@org/create`. |
+| `template` | sí | Un especificador de npm (`@org/template-foo`, opcionalmente `@version`), un repositorio de GitHub o GitLab, una plantilla integrada `vite:*`, el nombre de un paquete local del workspace, o una ruta relativa (`./templates/foo`) que se resuelve contra la raíz de `@org/create`. |
 | `monorepo` | no | Si es `true`, marca esta entrada como una plantilla que crea un monorepo. Se oculta del selector cuando `vp create` se ejecuta dentro de un monorepo existente, imitando el filtro integrado de `vite:monorepo`. |
 
 Un manifiesto inválido genera un error crítico, no una omisión silenciosa; el mantenedor que envió el manifiesto debe ser notificado sobre el campo infractor, por ejemplo: `@tu-org/create: createConfig.templates[2].template must be a non-empty string`.
