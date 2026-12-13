@@ -67,7 +67,7 @@ También puedes configurar manualmente la configuración de Zed:
     "oxfmt": {
       "initialization_options": {
         "settings": {
-          "fmt.configPath": "./vite.config.ts",
+          "fmt.disableNestedConfig": true,
           "run": "onSave"
         }
       }
@@ -85,28 +85,40 @@ También puedes configurar manualmente la configuración de Zed:
     "JSX": {
       "format_on_save": "on",
       "prettier": { "allowed": false },
-      "formatter": [{ "language_server": { "name": "oxfmt" } }]
+      "formatter": [
+        { "language_server": { "name": "oxfmt" } },
+        { "code_action": "source.fixAll.oxc" }
+      ]
     },
     "TypeScript": {
       "format_on_save": "on",
       "prettier": { "allowed": false },
-      "formatter": [{ "language_server": { "name": "oxfmt" } }]
+      "formatter": [
+        { "language_server": { "name": "oxfmt" } },
+        { "code_action": "source.fixAll.oxc" }
+      ]
     },
     "TSX": {
       "format_on_save": "on",
       "prettier": { "allowed": false },
-      "formatter": [{ "language_server": { "name": "oxfmt" } }]
+      "formatter": [
+        { "language_server": { "name": "oxfmt" } },
+        { "code_action": "source.fixAll.oxc" }
+      ]
     },
     "Vue.js": {
       "format_on_save": "on",
       "prettier": { "allowed": false },
-      "formatter": [{ "language_server": { "name": "oxfmt" } }]
+      "formatter": [
+        { "language_server": { "name": "oxfmt" } },
+        { "code_action": "source.fixAll.oxc" }
+      ]
     }
   }
 }
 ```
 
-Establecer `oxfmt.fmt.configPath` a `./vite.config.ts` mantiene el formateo al guardar del editor alineado con el bloque `fmt` de tu configuración de Vite+. La configuración generada completa cubre lenguajes adicionales (CSS, HTML, JSON, Markdown, etc.) — ejecuta `vp create` o `vp migrate` para que el archivo completo se escriba automáticamente.
+Cuando `vite-plus` está declarado en el `package.json` raíz, oxc-zed inicia los servidores de lenguaje mediante `vp lint --lsp` y `vp fmt --lsp`, por lo que el formateo al guardar lee el bloque `fmt` desde tu archivo `vite.config.*` sin necesidad de configurar `fmt.configPath`. Establecer `fmt.disableNestedConfig` evita que configuraciones anidadas de Oxfmt diverjan de la configuración raíz de Vite+. La configuración generada completa cubre lenguajes adicionales (CSS, HTML, JSON, Markdown, etc.) — ejecuta `vp create` o `vp migrate` para que el archivo completo se escriba automáticamente.
 
 ## JetBrains (IntelliJ, WebStorm, etc...)
 

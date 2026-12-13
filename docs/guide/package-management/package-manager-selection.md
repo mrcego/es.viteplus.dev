@@ -45,6 +45,8 @@ El campo [`devEngines.packageManager`](https://docs.npmjs.com/cli/v11/configurin
 
 Vite+ utiliza una versión satisfactoria ya descargada cuando es posible. De lo contrario, resuelve la versión satisfactoria más reciente desde el registro de npm. El rango sigue siendo la fuente de verdad y no se reemplaza con una fijación exacta en `packageManager`.
 
+Para un rango de pnpm, la versión que `pnpm-lock.yaml` fija dentro del rango tiene prioridad sobre ambos. pnpm cambia a esa versión al iniciar, por lo que `vp` y los shims de pnpm la lanzan directamente. Un comando que hace que pnpm mantenga la versión lanzada, como `pnpm install --no-lockfile` o `pnpm dlx`, usa el rango sin el lockfile. Consulta [Selección de Gestor de Paquetes](/guide/env#vista-general) para ver la lista completa de estos casos.
+
 Cuando ambos campos están presentes, `packageManager` dirige la selección. Vite+ advierte si no cumple con la restricción de `devEngines.packageManager`. Ejecuta `vp env doctor` para ver los detalles.
 
 ## Shims de Gestores de Paquetes
