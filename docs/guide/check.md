@@ -47,7 +47,7 @@ Cuando se ejecuta desde un paquete del espacio de trabajo, `vp check` utiliza lo
 Configuración base de `lint` recomendada:
 
 ```ts [vite.config.ts]
-import { defineConfig } from 'vite-plus';
+import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   lint: {
@@ -66,4 +66,3 @@ export default defineConfig({
 ```bash
 VP_SKIP_STATIC_CONFIG=1 vp check
 ```
-
