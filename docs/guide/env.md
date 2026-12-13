@@ -35,7 +35,20 @@ pmOnFail: ignore
 `runtimeOnFail: ignore` también afecta a otros entornos declarados, incluidos Bun y Deno. Si el proyecto depende de pnpm para administrarlos, tenlo en cuenta antes de habilitar esta opción. Cambiar un proyecto existente a esta política puede modificar entradas del runtime en `pnpm-lock.yaml` en la siguiente instalación; revisa y haz commit de esos cambios junto con la configuración.
 :::
 
-Cuando un proyecto declara `packageManager` (o `devEngines.packageManager`) en `package.json`, los shims de los gestores de paquetes correspondientes también utilizan esa versión. Por ejemplo, `packageManager: "npm@10.9.4"` hace que tanto `npm` como `npx` se ejecuten mediante npm 10.9.4. Por ejemplo, pnpm controla `pnpm`, `pnpx`, `pn` y `pnx`; invocar `npm` aún resuelve npm de forma independiente. Sin una selección de proyecto coincidente, un shim nombrado usa su versión predeterminada configurada y, de lo contrario, usa la última versión sin preguntar. El shim de npm recurre al npm incluido con Node. `vp env use npm` selecciona la última versión de npm independiente para la shell actual cuando no se ha configurado ninguna versión de proyecto ni valor predeterminado global.
+Cuando un proyecto declara `packageManager` (o `devEngines.packageManager`) en `package.json`, los shims de los gestores de paquetes correspondientes también utilizan esa versión. Por ejemplo, `packageManager: "npm@10.9.4"` hace que tanto `npm` como `npx` se ejecuten mediante npm 10.9.4.
+
+Cuando `devEngines.packageManager` declara un rango de versiones de pnpm, Vite+ selecciona la versión que `pnpm-lock.yaml` fija dentro de ese rango, porque pnpm cambia a esa versión al iniciar. pnpm 11+ la registra en el documento `env` al inicio del lockfile (`importers["."].packageManagerDependencies.pnpm`). Cuando `lockfileDir` o `--lockfile-dir` mueve el lockfile, Vite+ lo lee desde ese directorio. El lockfile corresponde al proyecto en el que pnpm ejecuta el comando: `pnpm --dir docs install` selecciona la versión para el proyecto en `docs`, y `--ignore-workspace` convierte un paquete del workspace en un proyecto independiente.
+
+Vite+ ignora el lockfile cuando pnpm no cambia de versión:
+
+- `pmOnFail`, o el `onFail` de la entrada de `devEngines`, no es `download`.
+- `lockfile` es `false`, como ocurre con `--no-lockfile`.
+- `PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS` es `false`.
+- El comando es uno que pnpm ejecuta con la versión que lo inició, como `pnpm dlx`, una instalación global o `pnpm config get` sin `--location project`.
+
+Vite+ lee `pmOnFail`, `lockfile` y `lockfileDir` desde las mismas fuentes que pnpm, en el orden de prioridad de pnpm: la línea de comandos, las variables de entorno `PNPM_CONFIG_*` y luego `pnpm-workspace.yaml`. `pmOnFail` también proviene del `config.yaml` global de pnpm, que tiene la menor prioridad. La línea de comandos corresponde a la del shim de `pnpm`, la de un comando `vp` como `vp install --no-lockfile` o la del comando pnpm que ejecuta `vp env exec --node <version>`. Las opciones después del nombre de un script pertenecen al script: `pnpm build --dir ../dist` y `pnpm run build --dir ../dist` usan el pnpm del proyecto actual. Sin un lockfile utilizable, Vite+ selecciona la versión instalada más alta que satisfaga el rango y, en su defecto, el lanzamiento más reciente que lo cumpla.
+
+Una selección de proyecto aplica únicamente a sus shims correspondientes. Por ejemplo, pnpm controla `pnpm`, `pnpx`, `pn` y `pnx`; invocar `npm` aún resuelve npm de forma independiente. Sin una selección de proyecto coincidente, un shim nombrado usa su versión predeterminada configurada y, de lo contrario, usa la última versión sin preguntar. El shim de npm recurre al npm incluido con Node. `vp env use npm` selecciona la última versión de npm independiente para la shell actual cuando no se ha configurado ninguna versión de proyecto ni valor predeterminado global.
 
 Las especificaciones de gestores de paquetes siguen el orden de npm: primero una versión exacta, luego un rango semver y después una etiqueta de distribución (dist-tag). `default` es un alias de `latest`, excepto para npm, donde selecciona el `npm` en `PATH`.
 
@@ -98,10 +111,13 @@ La CLI global admite completado con Tab en Bash, Zsh, Fish, Nushell y PowerShell
 ### Gestión de Versiones
 
 - `vp env default` muestra el valor predeterminado global de Node.js y la versión de cada gestor de paquetes configurado. Las versiones solas configuran Node.js; las especificaciones calificadas como `pnpm@10.18.0` configuran el shim predeterminado de ese gestor de paquetes sin reemplazar los predeterminados de Bun, Yarn o npm. `--unset` borra todos los valores predeterminados a menos que se acote.
+- `vp env default <version>` instala las versiones seleccionadas antes de guardarlas, de modo que una descarga fallida deja sin cambios los valores predeterminados anteriores. Usa `--no-install` para guardar los valores predeterminados y descargarlos en el primer uso.
 - `vp env default <lts|latest>` y las etiquetas de distribución del gestor de paquetes como `pnpm@latest` o `pnpm@latest-10` se vuelven a resolver en cada uso, por lo que el valor predeterminado sigue a la etiqueta, incluyendo las nuevas versiones mayores para `latest`. Otras versiones y rangos, como `24` o `pnpm@10`, se resuelven a una versión exacta cuando se configuran.
 - `vp env pin` muestra o escribe fijaciones del proyecto. Las fijaciones de Node.js utilizan el directorio actual. Las fijaciones del gestor de paquetes utilizan el `package.json` de la raíz del workspace, o el `package.json` del proyecto actual fuera de un workspace. Fijar ambos componentes puede actualizar dos archivos diferentes.
 
   Los campos existentes en `.node-version` y `packageManager` de nivel superior se siguen actualizando para mantener la compatibilidad. Un `.nvmrc` existente se actualiza cuando es la fuente efectiva de Node en el directorio actual. Sus comentarios y demás contenido que no sea la versión se conservan. De lo contrario, Vite+ escribe la entrada coincidente en `devEngines`.
+
+  Vite+ solicita confirmación antes de cambiar una fijación existente cuando `stdin` es una terminal. Con `stdin` no terminal o `--force`, actualiza la fijación sin esperar una respuesta.
 
   Usa `--target node-version`, `--target nvmrc`, `--target dev-engines` o `--target package-manager` para elegir la fuente de fijación explícitamente. Esto no cambia el directorio del proyecto. La salida del gestor de paquetes muestra la ruta del archivo relativa al directorio de trabajo actual y el campo que se actualizó, o el objetivo antes de una confirmación de sobrescritura existente. Fijar en un directorio secundario no modifica un `.nvmrc` heredado.
 
@@ -117,7 +133,7 @@ La CLI global admite completado con Tab en Bash, Zsh, Fish, Nushell y PowerShell
 
 - `vp env current` muestra el entorno resuelto actual.
 - `vp env which` muestra la ruta del binario resuelto.
-- `vp env list` lista las versiones instaladas localmente.
+- `vp env list` muestra todas las versiones administradas localmente, incluidas las descargas de Node.js y pnpm de la [instalación de la CLI global](/guide/global-cli#instalacion). Usa un selector como `vp env list node` para acotar la salida.
 - `vp env list-remote` lista las versiones remotas disponibles.
 - `vp env doctor` ejecuta diagnósticos del entorno. Agrega `node` para enfocarte en Node.js, `pm` para todos los gestores de paquetes, o `npm`, `pnpm`, `yarn` o `bun` para un gestor de paquetes específico.
 
@@ -221,19 +237,23 @@ La salida JSON para `current`, `list` y `list-remote` está organizada por compo
 }
 ```
 
-`list --json` y `list-remote --json` agrupan los arreglos de componentes:
+`list --json` y `list-remote --json` agrupan las versiones por componente. Este ejemplo muestra `vp env list --json` después de una instalación nueva.
 
 ```json
 {
-  "node": [],
+  "node": [{ "version": "24.24.0", "current": false, "default": false }],
   "package_managers": {
+    "bun": [],
     "npm": [],
-    "pnpm": [],
-    "yarn": [],
-    "bun": []
+    "pnpm": [{ "version": "10.34.10", "current": false, "default": false }],
+    "yarn": []
   }
 }
 ```
+
+En `vp env list --json`, `current` marca la versión que Vite+ seleccionaría en modo gestionado. En [modo primero el sistema](#modo-primero-el-sistema-system-first), ejecuta `vp env current --json` para ver si Vite+ usa una versión distinta de `PATH`. El indicador `default` marca el valor predeterminado configurado. La lista no registra cómo se instaló cada versión.
+
+Para comprobar si las herramientas seleccionadas están instaladas, lee `node.installed` y `package_manager.installed` en `vp env current --json`. Si no hay ningún gestor de paquetes seleccionado, la salida omite `package_manager`. Usa `vp env current pnpm --json` para comprobar el shim de `pnpm` directamente.
 
 Los selectores omiten los campos de nivel superior o las familias de gestores de paquetes no seleccionados. El listado del registro es todo-o-error: Vite+ no imprime ningún resultado parcial cuando falla cualquier solicitud al registro seleccionado.
 
